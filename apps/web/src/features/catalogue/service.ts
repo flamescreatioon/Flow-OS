@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { toPaginated } from '@/utils/pagination';
 import type {
   ApiResponse,
   Category,
@@ -48,7 +49,8 @@ export async function listProducts(
   organizationId: string,
   params: ListProductsParams = {},
 ): Promise<PaginatedResponse<Product>> {
-  return api.get<PaginatedResponse<Product>>(
+  return toPaginated(
+    await api.get<PaginatedResponse<Product>>(
     `${organizationPath(organizationId)}/products${query({
       type: params.type,
       category_id: params.categoryId,
@@ -57,7 +59,7 @@ export async function listProducts(
       page: params.page,
       per_page: params.perPage,
     })}`,
-  );
+  ));
 }
 
 export async function createProduct(
@@ -106,17 +108,19 @@ export async function restoreProduct(
 export async function listCategories(
   organizationId: string,
 ): Promise<PaginatedResponse<Category>> {
-  return api.get<PaginatedResponse<Category>>(
+  return toPaginated(
+    await api.get<PaginatedResponse<Category>>(
     `${organizationPath(organizationId)}/categories?per_page=100`,
-  );
+  ));
 }
 
 export async function listUnitOfMeasures(
   organizationId: string,
 ): Promise<PaginatedResponse<UnitOfMeasure>> {
-  return api.get<PaginatedResponse<UnitOfMeasure>>(
+  return toPaginated(
+    await api.get<PaginatedResponse<UnitOfMeasure>>(
     `${organizationPath(organizationId)}/unit-of-measures?per_page=100`,
-  );
+  ));
 }
 
 export async function createCategory(

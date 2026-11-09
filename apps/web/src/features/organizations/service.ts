@@ -1,17 +1,22 @@
 import { api } from '@/lib/api';
+import { toPaginated } from '@/utils/pagination';
 import type { ApiResponse, Branch, Organization, PaginatedResponse } from '@/types';
 
 export async function listOrganizations(): Promise<PaginatedResponse<Organization>> {
-  return api.get<PaginatedResponse<Organization>>('/organizations?per_page=100');
+  return toPaginated(
+    await api.get<PaginatedResponse<Organization>>('/organizations?per_page=100'),
+  );
 }
 
 export async function listBranches(organizationId: string): Promise<PaginatedResponse<Branch>> {
   // The branches group sits behind the tenant middleware, which resolves
   // context from the X-Organization-ID header (selection only; authorization
   // still happens server-side against the active membership).
-  return api.get<PaginatedResponse<Branch>>(
-    `/organizations/${organizationId}/branches?per_page=100`,
-    { 'X-Organization-ID': organizationId },
+  return toPaginated(
+    await api.get<PaginatedResponse<Branch>>(
+      `/organizations/${organizationId}/branches?per_page=100`,
+      { 'X-Organization-ID': organizationId },
+    ),
   );
 }
 
