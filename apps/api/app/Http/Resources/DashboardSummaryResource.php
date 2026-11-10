@@ -24,6 +24,10 @@ class DashboardSummaryResource extends JsonResource
             'purchases_total' => $data['purchases_total'],
             'expenses_total' => $data['expenses_total'],
             'expenses' => $data['expenses'],
+            'sales_total' => $data['sales_total'],
+            'sales' => $data['sales'],
+            'returns_total' => $data['returns_total'],
+            'returns' => $data['returns'],
             'customers' => $data['customers'],
             'suppliers' => $data['suppliers'],
             'products' => $data['products'],
@@ -36,6 +40,13 @@ class DashboardSummaryResource extends JsonResource
                     'total' => $point['total'],
                 ],
                 $data['revenue_by_month']
+            ),
+            'sales_by_month' => array_map(
+                fn (array $point) => [
+                    'month' => $point['month'],
+                    'total' => $point['total'],
+                ],
+                $data['sales_by_month']
             ),
         ];
     }

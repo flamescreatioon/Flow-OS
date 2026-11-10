@@ -24,6 +24,10 @@ final class DocumentNumberService
 
     public const EXPENSE = 'expense';
 
+    public const SALE = 'sale';
+
+    public const SALE_RETURN = 'sale_return';
+
     /**
      * The wire format prefix for each document type.
      */
@@ -31,6 +35,8 @@ final class DocumentNumberService
         self::GOODS_RECEIPT => 'GRN',
         self::INVOICE => 'INV',
         self::EXPENSE => 'EXP',
+        self::SALE => 'SALE',
+        self::SALE_RETURN => 'SRT',
     ];
 
     public function allocateNext(Organization $organization, string $documentType): int

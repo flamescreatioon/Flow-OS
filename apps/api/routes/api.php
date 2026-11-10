@@ -13,14 +13,19 @@ use App\Http\Controllers\Api\V1\CatalogueController;
 use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\DashboardSummaryController;
 use App\Http\Controllers\Api\V1\DeviceController;
+use App\Http\Controllers\Api\V1\ExpenseCategoryController;
+use App\Http\Controllers\Api\V1\ExpenseController;
 use App\Http\Controllers\Api\V1\GoodsReceiptController;
 use App\Http\Controllers\Api\V1\InventoryLocationController;
 use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\MembershipController;
 use App\Http\Controllers\Api\V1\OrganizationController;
+use App\Http\Controllers\Api\V1\PosCatalogController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\RoleController;
+use App\Http\Controllers\Api\V1\SaleController;
+use App\Http\Controllers\Api\V1\SaleReturnController;
 use App\Http\Controllers\Api\V1\StockController;
 use App\Http\Controllers\Api\V1\SupplierController;
 use App\Http\Controllers\Api\V1\TaxSettingsController;
@@ -149,6 +154,24 @@ Route::prefix('v1')->group(function () {
                 Route::post('/goods-receipts', [GoodsReceiptController::class, 'store'])->middleware('idempotency');
             });
         });
+        // Sales / POS (ADR 0040). The organization in the path is the scope
+        // and the permission check is the authority. A sale is finalized on
+        // creation: the money and the stock effect complete in one
+        // transaction, void is terminal, and there is no update or delete
+        // path.
+        Route::prefix('organizations/{organization}')->group(function () {
+            Route::get('/pos/catalog', [PosCatalogController::class, 'index']);
+            Route::get('/sales', [SaleController::class, 'index']);
+            Route::get('/sales/{sale}', [SaleController::class, 'show']);
+            Route::get('/sales/{sale}/returns', [SaleReturnController::class, 'index']);
+
+            Route::middleware(['verified-writes'])->group(function () {
+                Route::post('/sales', [SaleController::class, 'store'])->middleware('idempotency');
+                Route::post('/sales/{sale}/void', [SaleController::class, 'void'])->middleware('idempotency');
+                Route::post('/sales/{sale}/returns', [SaleReturnController::class, 'store'])->middleware('idempotency');
+            });
+        });
+
         // Invoicing. The organization in the path is the scope and the
         // permission check is the authority. An issued invoice is immutable
         // (ADR 0036): drafts edit freely, issue snapshots, void is terminal,
@@ -160,6 +183,19 @@ Route::prefix('v1')->group(function () {
             Route::get('/invoices/{invoice}', [InvoiceController::class, 'show']);
             Route::get('/invoices/{invoice}/deliveries', [InvoiceController::class, 'deliveries']);
             Route::get('/tax-settings', [TaxSettingsController::class, 'show']);
+            Route::get('/expense-categories', [ExpenseCategoryController::class, 'index']);
+            Route::get('/expense-categories/{category}', [ExpenseCategoryController::class, 'show']);
+            Route::get('/expenses', [ExpenseController::class, 'index']);
+            Route::get('/expenses/{expense}', [ExpenseController::class, 'show']);
+
+            Route::middleware(['verified-writes'])->group(function () {
+                Route::post('/expense-categories', [ExpenseCategoryController::class, 'store']);
+                Route::patch('/expense-categories/{category}', [ExpenseCategoryController::class, 'update']);
+                Route::post('/expense-categories/{category}/archive', [ExpenseCategoryController::class, 'archive']);
+                Route::post('/expenses', [ExpenseController::class, 'store'])->middleware('idempotency');
+                Route::patch('/expenses/{expense}', [ExpenseController::class, 'update']);
+                Route::post('/expenses/{expense}/void', [ExpenseController::class, 'void'])->middleware('idempotency');
+            });
             Route::get('/dashboard-summary', [DashboardSummaryController::class, 'show']);
 
             Route::middleware(['verified-writes'])->group(function () {
@@ -189,18 +225,3 @@ Route::fallback(function () {
         'message' => 'Resource not found.',
     ]], 404);
 });
-use App\Http\Controllers\Api\V1\ExpenseCategoryController;
-use App\Http\Controllers\Api\V1\ExpenseController;
-            Route::get('/expense-categories', [ExpenseCategoryController::class, 'index']);
-            Route::get('/expense-categories/{category}', [ExpenseCategoryController::class, 'show']);
-            Route::get('/expenses', [ExpenseController::class, 'index']);
-            Route::get('/expenses/{expense}', [ExpenseController::class, 'show']);
-
-            Route::middleware(['verified-writes'])->group(function () {
-                Route::post('/expense-categories', [ExpenseCategoryController::class, 'store']);
-                Route::patch('/expense-categories/{category}', [ExpenseCategoryController::class, 'update']);
-                Route::post('/expense-categories/{category}/archive', [ExpenseCategoryController::class, 'archive']);
-                Route::post('/expenses', [ExpenseController::class, 'store'])->middleware('idempotency');
-                Route::patch('/expenses/{expense}', [ExpenseController::class, 'update']);
-                Route::post('/expenses/{expense}/void', [ExpenseController::class, 'void'])->middleware('idempotency');
-            });

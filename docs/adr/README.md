@@ -38,5 +38,11 @@ Current architecture is described in the [architecture entrypoint](../architectu
 | 0032 | Multi-Factor Authentication with Authenticator Applications | ACCEPTED | TOTP second factor enforced at credential issuance, with recovery codes. |
 | 0033 | Catalogue and Inventory Foundation | ACCEPTED | Exact scaled-decimal prices and quantities, server-owned movement direction, correction semantics, derived stock balances. |
 | 0034 | Web Client Offline Behavior and Write Queue | PROPOSED | Keeps the web a connected client today with replay-safe stock writes; proposes a phased IndexedDB write outbox without extending ADR 0012. |
+| 0035 | Purchasing Goods Receipt Foundation | ACCEPTED | Supplier master data, finalized-on-creation goods receipts with cost capture, and organization-scoped `GRN-` numbering. |
+| 0036 | Invoicing Foundation | ACCEPTED | Draft → issued → voided invoices, organization tax settings snapshotted at issue, the shared declared exact calculation, and `INV-` numbering. |
+| 0037 | Notification Delivery Channels | ACCEPTED | Email, SMS, and WhatsApp delivery of issued invoices through queued jobs, with delivery status kept as derived evidence. |
+| 0039 | Expenses Foundation | ACCEPTED | Expense categories plus recorded/voided expenses with `EXP-` numbering and dashboard spend totals. |
+| 0040 | Sales/POS Foundation | ACCEPTED | Finalized-on-creation sales with server-resolved catalogue prices, shared declared calculation, single tender + change, stock movements through the engine, void via correcting return movements, `SALE-` numbering, `sale.view/create/void` permissions, and a full-height web POS terminal. |
+| 0041 | Sale Returns and Refunds | ACCEPTED | Append-only partial/full returns against finalized sales, server-prorated refunds and tax, stock restored through `return` movements, `SRT-` numbering, `sale_return.view/create` permissions, void/return mutual exclusion, and net sales in reporting. |
 
 Use [the ADR template](template.md) for future significant decisions. An ADR is required for changes to tenancy, authentication, primary source of truth, offline conflict model, financial representation, architecture style, major infrastructure, or deployment architecture. Routine fixes, tests, refactors, and ordinary endpoints under existing boundaries do not require one.

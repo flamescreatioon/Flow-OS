@@ -58,6 +58,11 @@ enum PermissionKey: string
     case ExpenseCreate = 'expense.create';
     case ExpenseUpdate = 'expense.update';
     case ExpenseVoid = 'expense.void';
+    case SaleView = 'sale.view';
+    case SaleCreate = 'sale.create';
+    case SaleVoid = 'sale.void';
+    case SaleReturnView = 'sale_return.view';
+    case SaleReturnCreate = 'sale_return.create';
 
     public static function keys(): array
     {

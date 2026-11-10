@@ -82,6 +82,12 @@ const summary = {
   invoiced_total: '3225.0000',
   issued_invoices: 1,
   purchases_total: '12502.5000',
+  expenses_total: '1500.0000',
+  expenses: 1,
+  sales_total: '26875.0000',
+  sales: 2,
+  returns_total: '0.0000',
+  returns: 0,
   customers: 1,
   suppliers: 1,
   products: 1,
@@ -95,6 +101,14 @@ const summary = {
     { month: '2026-09', total: '0.0000' },
     { month: '2026-10', total: '0.0000' },
     { month: '2026-11', total: '3225.0000' },
+  ],
+  sales_by_month: [
+    { month: '2026-06', total: '0.0000' },
+    { month: '2026-07', total: '0.0000' },
+    { month: '2026-08', total: '0.0000' },
+    { month: '2026-09', total: '0.0000' },
+    { month: '2026-10', total: '0.0000' },
+    { month: '2026-11', total: '26875.0000' },
   ],
 };
 
@@ -183,6 +197,29 @@ describe('DashboardPage', () => {
     expect(screen.getByRole('img', { name: /Invoice counts by status/i })).toBeInTheDocument();
   });
 
+  it('shows refunds against net POS sales', async () => {
+    meMock.mockResolvedValue(testUserWith({ email_verified_at: '2026-10-02T00:00:00Z' }));
+    listOrganizationsMock.mockResolvedValue({
+      data: organizations,
+      current_page: 1,
+      last_page: 1,
+      per_page: 100,
+      total: 1,
+    });
+    getDashboardSummaryMock.mockResolvedValue({
+      ...summary,
+      sales_total: '200.0000',
+      returns_total: '25.0000',
+      returns: 1,
+    });
+
+    renderDashboard();
+
+    expect(
+      await screen.findByText(/less ₦25\.00 refunded/),
+    ).toBeInTheDocument();
+  });
+
   it('renders an error message when the summary fails to load', async () => {
     meMock.mockResolvedValue(testUserWith({ email_verified_at: '2026-10-02T00:00:00Z' }));
     listOrganizationsMock.mockResolvedValue({
@@ -202,5 +239,3 @@ describe('DashboardPage', () => {
     expect(screen.queryByText('Amount made')).not.toBeInTheDocument();
   });
 });
-  expenses_total: '1500.0000',
-  expenses: 1,

@@ -39,7 +39,14 @@ final class StockMovementService
                 throw new LogicException('A count is recorded through the stock count operation.');
             }
 
-            $product = $this->resolveProduct($organization, $data['product_id']);
+            // A correction and a genuine return both restore the truth about
+            // stock that already moved, so an archived product may still be
+            // the subject of either. New activity stays forbidden.
+            $product = $this->resolveProduct(
+                $organization,
+                $data['product_id'],
+                ! empty($data['corrects_movement_id']) || ! empty($data['allow_archived_product'])
+            );
             $location = $this->resolveLocation($organization, $data['location_id']);
 
             $quantity = StockRules::resolveQuantity($type, Quantity::parse($data['quantity']));
@@ -273,7 +280,7 @@ final class StockMovementService
         return $unitCost;
     }
 
-    private function resolveProduct(Organization $organization, string $id): Product
+    private function resolveProduct(Organization $organization, string $id, bool $isCorrection = false): Product
     {
         $product = Product::query()->where('organization_id', $organization->id)->find($id);
 
@@ -285,7 +292,11 @@ final class StockMovementService
             throw new LogicException('Only a stocked product can have stock movements.');
         }
 
-        if ($product->isArchived()) {
+        // A correction restores the truth about stock that already moved, so
+        // an archived product may still be corrected (a voided sale must give
+        // its stock back even if the product was archived afterwards). New
+        // activity on an archived product stays forbidden.
+        if ($product->isArchived() && ! $isCorrection) {
             throw new LogicException('An archived product cannot have stock movements.');
         }
 

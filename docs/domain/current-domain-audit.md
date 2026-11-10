@@ -5,14 +5,14 @@
 | Platform identity/organization/branch | IMPLEMENTED | User, Organization, OrganizationMembership, Branch foundation exists. |
 | Roles/permissions | PARTIAL | Membership role/status exists; full permission foundation is Sprint 1. |
 | Device | ARCHITECTED | No lifecycle implementation. |
-| Catalogue | PLANNED | No business models. |
-| Inventory | ARCHITECTED | Movement model accepted; no implementation. |
-| Purchasing | PLANNED | No implementation. |
-| Customers/Suppliers | ARCHITECTED | Boundary chosen; no models. |
-| Sales/POS | PLANNED | No implementation. |
-| Invoicing | PLANNED | No implementation. |
-| Payments | PLANNED | No implementation. |
-| Expenses/Accounting | ARCHITECTED | Double-entry target; no ledger. |
+| Catalogue | IMPLEMENTED | Products, categories, and units of measure (ADR 0033). |
+| Inventory | IMPLEMENTED | Movement engine with derived balances and corrections (ADR 0033). |
+| Purchasing | PARTIAL | Suppliers and immutable goods receipts (ADR 0035); POs and returns are future. |
+| Customers/Suppliers | IMPLEMENTED | Org master data with archive-not-delete (ADRs 0035/0036). |
+| Sales/POS | PARTIAL | Finalized-on-creation sales with stock effects, single tender, web terminal, and append-only partial/full returns with prorated refunds and net sales (ADRs 0040/0041); tills, exchanges, and credit are future. |
+| Invoicing | PARTIAL | Draft/issue/void with tax snapshots and delivery (ADR 0036); credit notes and settlement are future. |
+| Payments | PLANNED | No implementation; operational payment-method enum only. |
+| Expenses/Accounting | PARTIAL | Expense categories and voidable expenses (ADR 0039); the ledger is future. |
 | Productivity | PLANNED | No implementation. |
 | Reporting/analytics | ARCHITECTED | Non-authoritative direction only. |
 | Sync | PARTIAL | Mobile prototype exists; approved protocol is unimplemented. |

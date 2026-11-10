@@ -1319,6 +1319,114 @@ paths:
       security: [{ bearerAuth: [] }]
       responses: { '200': { description: Receipt details, content: { application/json: { schema: { $ref: '#/components/schemas/GoodsReceiptResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '404': { $ref: '#/components/responses/NotFound' }, '429': { $ref: '#/components/responses/RateLimited' } }
 
+  /organizations/{organization}/pos/catalog:
+    parameters: [{ $ref: '#/components/parameters/NestedOrganizationId' }]
+    get:
+      operationId: listPosCatalog
+      summary: List the POS terminal catalog
+      description: |
+        Requires the `sale.view` permission. Live (non-archived) catalogue entries with their list
+        price and the quantity available at the selling location. Available quantity is null for a
+        non-stocked product or service. Stock is displayed, never enforced.
+      tags: [Sales]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: location_id, in: query, required: true, schema: { $ref: '#/components/schemas/UUID' } }
+        - { name: search, in: query, description: Free-text search on name or SKU., schema: { type: string, maxLength: 100 } }
+        - { name: category_id, in: query, schema: { $ref: '#/components/schemas/UUID' } }
+      responses: { '200': { description: Paginated catalog products, content: { application/json: { schema: { $ref: '#/components/schemas/PaginatedPosCatalogResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /organizations/{organization}/sales:
+    parameters: [{ $ref: '#/components/parameters/NestedOrganizationId' }]
+    get:
+      operationId: listSales
+      summary: List sales
+      description: Requires the `sale.view` permission. Ordered most recent first.
+      tags: [Sales]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/SaleStatus' } }
+        - { name: payment_method, in: query, schema: { type: string, enum: [cash, bank_transfer, card, other] } }
+        - { name: sold_on, in: query, description: Calendar day filter, YYYY-MM-DD., schema: { type: string, format: date } }
+      responses: { '200': { description: Paginated sales, content: { application/json: { schema: { $ref: '#/components/schemas/PaginatedSalesResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+    post:
+      operationId: createSale
+      summary: Complete a sale
+      description: |
+        Requires the `sale.create` permission. The sale is finalized on creation (ADR 0040): the
+        server resolves each line's unit price from the catalogue, snapshots the organization tax
+        settings, computes every total, settles the single tender against the grand total (the
+        tender must cover it; the difference is change), and records one `sale` stock movement per
+        stocked line at the selling location. Client totals and prices are never accepted.
+      tags: [Sales]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CreateSaleRequest' } } }
+      responses: { '201': { description: Sale completed, headers: { Idempotent-Replayed: { description: '`true` when the response was replayed from a stored idempotency record.', schema: { type: boolean } } }, content: { application/json: { schema: { $ref: '#/components/schemas/SaleResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/EmailNotVerified' }, '404': { $ref: '#/components/responses/NotFound' }, '409': { $ref: '#/components/responses/IdempotencyConflict' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /organizations/{organization}/sales/{sale}:
+    parameters:
+      - { $ref: '#/components/parameters/NestedOrganizationId' }
+      - { $ref: '#/components/parameters/SaleId' }
+    get:
+      operationId: getSale
+      summary: Get a sale
+      description: Requires the `sale.view` permission.
+      tags: [Sales]
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Sale details, content: { application/json: { schema: { $ref: '#/components/schemas/SaleResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '404': { $ref: '#/components/responses/NotFound' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /organizations/{organization}/sales/{sale}/void:
+    parameters:
+      - { $ref: '#/components/parameters/NestedOrganizationId' }
+      - { $ref: '#/components/parameters/SaleId' }
+    post:
+      operationId: voidSale
+      summary: Void a sale
+      description: |
+        Requires the `sale.void` permission. Void is terminal and the record is kept as evidence.
+        Each stocked line's stock returns through a correcting `return` movement against the exact
+        movement the sale created, so the stock can be restored only once.
+      tags: [Sales]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses: { '200': { description: Sale voided, headers: { Idempotent-Replayed: { description: '`true` when the response was replayed from a stored idempotency record.', schema: { type: boolean } } }, content: { application/json: { schema: { $ref: '#/components/schemas/SaleResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/EmailNotVerified' }, '404': { $ref: '#/components/responses/NotFound' }, '409': { $ref: '#/components/responses/IdempotencyConflict' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /organizations/{organization}/sales/{sale}/returns:
+    parameters:
+      - { $ref: '#/components/parameters/NestedOrganizationId' }
+      - { $ref: '#/components/parameters/SaleId' }
+    get:
+      operationId: listSaleReturns
+      summary: List a sale's returns
+      description: |
+        Requires the `sale_return.view` permission. Returns are ordered most recent first. The
+        sale detail response also embeds this collection.
+      tags: [Sales]
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: The sale's returns, content: { application/json: { schema: { $ref: '#/components/schemas/SaleReturnCollectionResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '404': { $ref: '#/components/responses/NotFound' }, '429': { $ref: '#/components/responses/RateLimited' } }
+    post:
+      operationId: createSaleReturn
+      summary: Record a return against a sale
+      description: |
+        Requires the `sale_return.create` permission. The client states, per sold line, how much
+        comes back and how the money was refunded; the server derives the remaining returnable
+        quantity from the returns already recorded, prorates the refund from the sold line
+        snapshots, and records one `return` stock movement per stocked line at the sale's location.
+        A voided sale cannot be returned, and a sale with returns cannot be voided.
+      tags: [Sales]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CreateSaleReturnRequest' } } }
+      responses: { '201': { description: Return recorded, headers: { Idempotent-Replayed: { description: '`true` when the response was replayed from a stored idempotency record.', schema: { type: boolean } } }, content: { application/json: { schema: { $ref: '#/components/schemas/SaleReturnResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/EmailNotVerified' }, '404': { $ref: '#/components/responses/NotFound' }, '409': { $ref: '#/components/responses/IdempotencyConflict' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
   /organizations/{organization}/customers:
     parameters: [{ $ref: '#/components/parameters/NestedOrganizationId' }]
     get:
@@ -1771,12 +1879,18 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+
     ExpenseId:
       name: expense
       in: path
       required: true
       schema: { type: string, format: uuid }
 
+    SaleId:
+      name: sale
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
 
     IdempotencyKey:
       name: Idempotency-Key
@@ -3551,6 +3665,13 @@ components:
             expenses:
               type: integer
               description: Count of recorded (non-voided) expenses.
+            sales_total:
+              type: string
+              description: Sum of finalized (non-voided) sale grand totals, exact decimal string at the unit price scale.
+              pattern: '^-?\d+(\.\d{1,4})?$'
+            sales:
+              type: integer
+              description: Count of finalized (non-voided) sales.
             customers:
               type: integer
               description: Active (non-archived) customers.
@@ -3587,6 +3708,392 @@ components:
                     type: string
                     description: Issued-invoice grand total for the month, exact decimal string at the unit price scale.
                     pattern: '^-?\d+(\.\d{1,4})?$'
+            sales_by_month:
+              type: array
+              description: The last six calendar months of finalized sale grand totals, oldest first; every month is present.
+              items:
+                type: object
+                properties:
+                  month:
+                    type: string
+                    description: Calendar month as YYYY-MM.
+                    pattern: '^\d{4}-\d{2}$'
+                  total:
+                    type: string
+                    description: Finalized-sale grand total for the month, exact decimal string at the unit price scale.
+                    pattern: '^-?\d+(\.\d{1,4})?$'
+
+    SaleStatus:
+      type: string
+      description: A sale is finalized on creation; void is terminal and the record is kept as evidence (ADR 0040).
+      enum: [finalized, voided]
+
+    SaleLine:
+      type: object
+      description: One sold line. The description and every commercial value are snapshotted at finalization; the unit price was resolved by the server from the catalogue.
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        sale_id:
+          $ref: '#/components/schemas/UUID'
+        product_id:
+          $ref: '#/components/schemas/UUID'
+        description:
+          type: string
+          description: Snapshot of the product name at sale time.
+        quantity:
+          type: string
+          description: Exact decimal string in thousandths of a unit of measure.
+          pattern: '^-?\d+(\.\d{1,3})?$'
+        unit_price:
+          type: string
+          description: Catalogue list price at sale time, exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        discount:
+          type: string
+          description: Per-line discount amount, exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        tax_amount:
+          type: string
+          description: Computed tax for the line, exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        line_total:
+          type: string
+          description: quantity x unit_price - discount, exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+
+    Sale:
+      type: object
+      description: |
+        A finalized point-of-sale sale (ADR 0040). Completed in one transaction with one
+        `sale`-category stock movement per stocked line; void records a correcting `return`
+        movement per line. There is no update or delete path.
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        organization_id:
+          $ref: '#/components/schemas/UUID'
+        customer_id:
+          $ref: '#/components/schemas/UUID'
+          nullable: true
+        customer_name:
+          type: string
+          nullable: true
+          description: Snapshot of the customer name at sale time; null for a walk-in sale.
+        location_id:
+          $ref: '#/components/schemas/UUID'
+        location:
+          $ref: '#/components/schemas/InventoryLocation'
+        sale_number:
+          type: integer
+          description: The organization-scoped sequential number.
+        document_number:
+          type: string
+          example: "SALE-000042"
+        status:
+          $ref: '#/components/schemas/SaleStatus'
+        voided_at: { type: string, format: date-time, nullable: true }
+        payment_method:
+          type: string
+          description: The single tender channel recorded at the counter.
+          enum: [cash, bank_transfer, card, other]
+        currency:
+          type: string
+          description: The currency snapshot at sale time.
+        tax_rate_percent:
+          type: string
+          nullable: true
+          description: The tax rate snapshot as a percentage, exact decimal string at the unit price scale; null when tax is disabled.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        tax_mode:
+          type: string
+          nullable: true
+          enum: [exclusive, inclusive]
+        subtotal:
+          type: string
+          description: Exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        discount_total:
+          type: string
+          description: Exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        tax_total:
+          type: string
+          description: Exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        grand_total:
+          type: string
+          description: Exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        amount_paid:
+          type: string
+          description: The tender, exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        change_due:
+          type: string
+          description: The tender minus the grand total, exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        sold_on:
+          type: string
+          format: date
+          description: The calendar date the sale happened, as YYYY-MM-DD.
+        sold_at: { type: string, format: date-time }
+        note:
+          type: string
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/SaleLine'
+        returns:
+          type: array
+          description: The returns recorded against this sale, most recent first.
+          items:
+            $ref: '#/components/schemas/SaleReturn'
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    PosCatalogProduct:
+      type: object
+      description: A catalogue entry as the POS terminal sees it.
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        name:
+          type: string
+        sku:
+          type: string
+          nullable: true
+        type:
+          type: string
+          enum: [stocked, non_stocked, service]
+        price:
+          type: string
+          description: Catalogue list price, exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        category:
+          $ref: '#/components/schemas/Category'
+        unit_of_measure:
+          $ref: '#/components/schemas/UnitOfMeasure'
+        available_quantity:
+          type: string
+          nullable: true
+          description: The quantity available at the selling location, exact decimal string in thousandths of a unit; null for a non-stocked product or service.
+          pattern: '^-?\d+(\.\d{1,3})?$'
+
+    CreateSaleLineRequest:
+      type: object
+      required: [product_id, quantity]
+      properties:
+        product_id:
+          $ref: '#/components/schemas/UUID'
+        quantity:
+          type: string
+          description: Positive magnitude, exact decimal string in thousandths of a unit.
+          pattern: '^\d+(\.\d{1,3})?$'
+        discount:
+          type: string
+          nullable: true
+          description: Per-line discount amount, exact decimal string at the unit price scale.
+          pattern: '^\d+(\.\d{1,4})?$'
+
+    CreateSaleRequest:
+      type: object
+      required: [location_id, lines, amount_paid]
+      properties:
+        location_id:
+          $ref: '#/components/schemas/UUID'
+        customer_id:
+          $ref: '#/components/schemas/UUID'
+          nullable: true
+        lines:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/CreateSaleLineRequest'
+        payment_method:
+          type: string
+          enum: [cash, bank_transfer, card, other]
+          default: cash
+        amount_paid:
+          type: string
+          description: The tender; it must cover the server-computed grand total.
+          pattern: '^\d+(\.\d{1,4})?$'
+        note:
+          type: string
+          nullable: true
+          maxLength: 500
+
+    SaleResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Sale'
+
+    PaginatedSalesResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Sale'
+        current_page: { type: integer }
+        last_page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+
+    SaleReturnLine:
+      type: object
+      description: |
+        One returned line of a sale return. Every commercial value is prorated by the server from
+        the sold line: a full return reproduces the sold values exactly.
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        sale_return_id:
+          $ref: '#/components/schemas/UUID'
+        sale_line_id:
+          $ref: '#/components/schemas/UUID'
+        product_id:
+          $ref: '#/components/schemas/UUID'
+        description:
+          type: string
+          description: Snapshot of the sold line description.
+        quantity:
+          type: string
+          description: The returned quantity, exact decimal string in thousandths of a unit.
+          pattern: '^\d+(\.\d{1,3})?$'
+        unit_price:
+          type: string
+          description: The sold line's unit price snapshot, exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        discount:
+          type: string
+          description: The prorated discount, exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        tax_amount:
+          type: string
+          description: The prorated tax, exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        line_total:
+          type: string
+          description: The refunded line amount, exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+
+    SaleReturn:
+      type: object
+      description: |
+        A recorded return against a finalized sale (ADR 0041). Recorded on creation and kept as
+        evidence; each stocked line's stock comes back through a return-category movement. There is
+        no update or delete path, and a sale with returns cannot be voided.
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        organization_id:
+          $ref: '#/components/schemas/UUID'
+        sale_id:
+          $ref: '#/components/schemas/UUID'
+        return_number:
+          type: integer
+          description: The organization-scoped sequential number.
+        document_number:
+          type: string
+          example: "SRT-000042"
+        status:
+          type: string
+          enum: [recorded]
+        refund_method:
+          type: string
+          description: How the money went back to the customer.
+          enum: [cash, bank_transfer, card, other]
+        currency:
+          type: string
+          description: The currency snapshot inherited from the sale.
+        subtotal:
+          type: string
+          description: Exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        discount_total:
+          type: string
+          description: Exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        tax_total:
+          type: string
+          description: Exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        refund_total:
+          type: string
+          description: The total refunded, exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        reason:
+          type: string
+          nullable: true
+        returned_on:
+          type: string
+          format: date
+          description: The calendar date the goods came back, as YYYY-MM-DD.
+        returned_at: { type: string, format: date-time }
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/SaleReturnLine'
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    CreateSaleReturnLineRequest:
+      type: object
+      required: [sale_line_id, quantity]
+      properties:
+        sale_line_id:
+          $ref: '#/components/schemas/UUID'
+        quantity:
+          type: string
+          description: Positive magnitude that may not exceed what remains of the sold line.
+          pattern: '^\d+(\.\d{1,3})?$'
+
+    CreateSaleReturnRequest:
+      type: object
+      required: [lines]
+      properties:
+        lines:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/CreateSaleReturnLineRequest'
+        refund_method:
+          type: string
+          enum: [cash, bank_transfer, card, other]
+          description: Defaults to the sale's payment method.
+        reason:
+          type: string
+          nullable: true
+          maxLength: 500
+
+    SaleReturnResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/SaleReturn'
+
+    SaleReturnCollectionResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SaleReturn'
+
+    PaginatedPosCatalogResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PosCatalogProduct'
+        current_page: { type: integer }
+        last_page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
 
     ExpenseStatus:
       type: string

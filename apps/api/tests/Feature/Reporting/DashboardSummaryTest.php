@@ -10,6 +10,8 @@ use App\Models\InventoryLocation;
 use App\Models\Invoice;
 use App\Models\Organization;
 use App\Models\Product;
+use App\Models\Sale;
+use App\Models\SaleReturn;
 use App\Models\StockBalance;
 use App\Models\Supplier;
 use App\Models\User;
@@ -62,6 +64,20 @@ class DashboardSummaryTest extends TestCase
         Expense::factory()->for($organization)->create(['amount' => 15000000]);
         Expense::factory()->for($organization)->voided()->create(['amount' => 99000000]);
 
+        // Two finalized sales this month; the voided one drops out of every
+        // sales aggregate.
+        Sale::factory()->for($organization)->create(['grand_total' => 2687500]);
+        Sale::factory()->for($organization)->create([
+            'sale_number' => 2,
+            'document_number' => 'SALE-000002',
+            'grand_total' => 10750000,
+        ]);
+        Sale::factory()->for($organization)->voided()->create([
+            'sale_number' => 3,
+            'document_number' => 'SALE-000003',
+            'grand_total' => 99000000,
+        ]);
+
         Customer::factory()->for($organization)->create();
         Supplier::factory()->for($organization)->create();
         $product = Product::factory()->for($organization)->stocked()->create();
@@ -80,6 +96,10 @@ class DashboardSummaryTest extends TestCase
             ->assertJsonPath('data.purchases_total', '12502.5000')
             ->assertJsonPath('data.expenses_total', '1500.0000')
             ->assertJsonPath('data.expenses', 1)
+            ->assertJsonPath('data.sales_total', '1343.7500')
+            ->assertJsonPath('data.sales', 2)
+            ->assertJsonPath('data.returns_total', '0.0000')
+            ->assertJsonPath('data.returns', 0)
             ->assertJsonPath('data.customers', 1)
             ->assertJsonPath('data.suppliers', 1)
             ->assertJsonPath('data.products', 1)
@@ -97,6 +117,35 @@ class DashboardSummaryTest extends TestCase
         $this->assertSame('1075.0000', $months[3]['total']);
         $this->assertSame(now()->format('Y-m'), $months[5]['month']);
         $this->assertSame('3225.0000', $months[5]['total']);
+
+        $salesMonths = $response->json('data.sales_by_month');
+        $this->assertCount(6, $salesMonths);
+        $this->assertSame(now()->format('Y-m'), $salesMonths[5]['month']);
+        // 268.7500 + 1075.0000, the voided sale excluded.
+        $this->assertSame('1343.7500', $salesMonths[5]['total']);
+    }
+
+    public function test_returns_reduce_net_sales_and_are_reported(): void
+    {
+        [$organization] = $this->summaryContext();
+
+        $sale = Sale::factory()->for($organization)->create(['grand_total' => 1000000]);
+        SaleReturn::factory()->for($organization)->create([
+            'sale_id' => $sale->id,
+            'subtotal' => 250000,
+            'refund_total' => 250000,
+            'returned_on' => now()->format('Y-m-d'),
+        ]);
+
+        $response = $this->getJson("/api/v1/organizations/{$organization->id}/dashboard-summary")
+            ->assertOk()
+            ->assertJsonPath('data.sales_total', '75.0000')
+            ->assertJsonPath('data.sales', 1)
+            ->assertJsonPath('data.returns_total', '25.0000')
+            ->assertJsonPath('data.returns', 1);
+
+        $salesMonths = $response->json('data.sales_by_month');
+        $this->assertSame('75.0000', $salesMonths[5]['total']);
     }
 
     public function test_the_summary_reports_zeros_for_an_empty_workspace(): void
@@ -110,6 +159,10 @@ class DashboardSummaryTest extends TestCase
             ->assertJsonPath('data.purchases_total', '0.0000')
             ->assertJsonPath('data.expenses_total', '0.0000')
             ->assertJsonPath('data.expenses', 0)
+            ->assertJsonPath('data.sales_total', '0.0000')
+            ->assertJsonPath('data.sales', 0)
+            ->assertJsonPath('data.returns_total', '0.0000')
+            ->assertJsonPath('data.returns', 0)
             ->assertJsonPath('data.customers', 0)
             ->assertJsonPath('data.stock_units', '0.000')
             ->assertJsonPath('data.products_in_stock', 0)
@@ -118,6 +171,12 @@ class DashboardSummaryTest extends TestCase
         $months = $response->json('data.revenue_by_month');
         $this->assertCount(6, $months);
         foreach ($months as $month) {
+            $this->assertSame('0.0000', $month['total']);
+        }
+
+        $salesMonths = $response->json('data.sales_by_month');
+        $this->assertCount(6, $salesMonths);
+        foreach ($salesMonths as $month) {
             $this->assertSame('0.0000', $month['total']);
         }
     }
