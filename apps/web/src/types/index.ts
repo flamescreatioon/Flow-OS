@@ -19,9 +19,92 @@ export interface User {
   name: string;
   email: string;
   status: string;
+  /** Platform back-office role (ADR 0038); separate from memberships. */
+  platform_role: string | null;
   email_verified_at: string | null;
   created_at: string;
   updated_at: string;
+}
+
+// ============================================
+// Administration
+// Memberships, roles, and invitations; mirrors the Laravel API resources
+// (see packages/contracts/openapi/v1.yaml).
+// ============================================
+
+export type MembershipStatus = 'active' | 'suspended' | 'revoked';
+
+export interface MembershipUser {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export interface RoleAssignment {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  is_system: boolean;
+}
+
+export interface Membership {
+  id: string;
+  status: MembershipStatus;
+  joined_at: string | null;
+  suspended_at: string | null;
+  revoked_at: string | null;
+  created_at: string;
+  user?: MembershipUser;
+  roles?: RoleAssignment[];
+}
+
+export interface Permission {
+  id: string;
+  key: string;
+  description: string | null;
+}
+
+export interface Role {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  is_system: boolean;
+  permissions?: Permission[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EffectivePermissions {
+  roles: Role[];
+  permissions: string[];
+}
+
+export type InvitationState =
+  | 'pending'
+  | 'accepted'
+  | 'declined'
+  | 'cancelled'
+  | 'expired';
+
+export interface Invitation {
+  id: string;
+  email: string;
+  state: InvitationState;
+  expires_at: string;
+  accepted_at: string | null;
+  declined_at: string | null;
+  cancelled_at: string | null;
+  created_at: string;
+  invited_by?: MembershipUser | null;
+}
+
+export interface InvitationInspect {
+  organization_name: string;
+  email: string;
+  expires_at: string;
+  state: InvitationState;
 }
 
 export type OrganizationStatus = 'active' | 'suspended' | 'closed';
@@ -41,6 +124,16 @@ export interface Organization {
   status: OrganizationStatus;
   created_at: string;
   updated_at: string;
+}
+
+/**
+ * Organization as the platform back office sees it (ADR 0038): the tenant
+ * record plus cross-tenant counts that appear only when the query used
+ * withCount().
+ */
+export interface PlatformOrganization extends Organization {
+  memberships_count?: number;
+  branches_count?: number;
 }
 
 export type BranchStatus = 'active' | 'inactive' | 'closed';
@@ -112,9 +205,13 @@ export interface Product {
   id: string;
   organization_id: string;
   name: string;
+  description: string | null;
   sku: string | null;
+  barcode: string | null;
   type: ProductType;
   price: string;
+  /** A stock policy quantity in the product's unit, or null when unwatched. */
+  reorder_point: string | null;
   tax_code: string | null;
   unit_of_measure?: UnitOfMeasure | null;
   category?: Category | null;
@@ -164,6 +261,23 @@ export interface StockBalance {
   product?: Product;
   location?: InventoryLocation;
   updated_at: string;
+}
+
+/**
+ * A watched product whose organization-wide quantity is below its reorder
+ * point. `shortfall` is what is needed to reach the reorder point.
+ */
+export interface LowStockProduct {
+  id: string;
+  name: string;
+  sku: string | null;
+  barcode: string | null;
+  unit_of_measure?: UnitOfMeasure | null;
+  category?: Category | null;
+  quantity: string;
+  reorder_point: string;
+  shortfall: string;
+  last_unit_cost: string | null;
 }
 
 // Purchasing (see packages/contracts/openapi/v1.yaml, Purchasing tags).
@@ -313,6 +427,7 @@ export interface DashboardSummary {
   products: number;
   stock_units: string;
   products_in_stock: number;
+  low_stock: number;
   invoices_by_status: {
     draft: number;
     issued: number;
