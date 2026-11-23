@@ -13,7 +13,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ReceiptText,
-  Settings,
+  ShieldCheck,
   ShoppingCart,
   Truck,
   Wallet,
@@ -32,6 +32,8 @@ interface NavLink {
   label: string;
   href: string;
   icon: LucideIcon;
+  /** When set, the link is active for any path under this prefix. */
+  activePrefix?: string;
 }
 
 interface UpcomingLink {
@@ -41,16 +43,22 @@ interface UpcomingLink {
 
 const workspaceLinks: NavLink[] = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+  { label: 'POS', href: '/pos', icon: ShoppingCart, activePrefix: '/pos' },
   { label: 'Catalogue', href: '/catalogue', icon: Package },
   { label: 'Inventory', href: '/inventory', icon: Boxes },
   { label: 'Purchasing', href: '/purchasing', icon: Truck },
   { label: 'Invoicing', href: '/invoicing', icon: ReceiptText },
   { label: 'Expenses', href: '/expenses', icon: Wallet },
   { label: 'Organizations', href: '/organizations', icon: Building2 },
+  {
+    label: 'Administration',
+    href: '/admin',
+    icon: ShieldCheck,
+    activePrefix: '/admin',
+  },
 ];
 
 const upcomingLinks: UpcomingLink[] = [
-  { label: 'Sales', icon: ShoppingCart },
   { label: 'Reporting', icon: BarChart3 },
 ];
 
@@ -155,7 +163,11 @@ function SidebarContent({ collapsed, onNavigate }: SidebarContentProps) {
             <SidebarLink
               key={item.href}
               item={item}
-              active={pathname === item.href}
+              active={
+                item.activePrefix
+                  ? pathname.startsWith(item.activePrefix)
+                  : pathname === item.href
+              }
               collapsed={collapsed}
               onNavigate={onNavigate}
             />
@@ -173,9 +185,6 @@ function SidebarContent({ collapsed, onNavigate }: SidebarContentProps) {
         </div>
       </nav>
       <div className="space-y-3 px-4 pb-4 pt-2">
-        <div className="space-y-1">
-          <UpcomingItem item={{ label: 'Settings', icon: Settings }} collapsed={collapsed} />
-        </div>
         {collapsed ? (
           <div className="flex flex-col items-center gap-2 pb-1">
             <span title={user?.name ?? ''}>

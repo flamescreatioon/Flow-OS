@@ -7,11 +7,12 @@ import {
 } from '@testing-library/react';
 import { LoginForm } from '@/features/auth/login-form';
 import * as authService from '@/features/auth/service';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ApiError } from '@/lib/api';
 
 jest.mock('next/navigation', () => ({
   useRouter: jest.fn(),
+  useSearchParams: jest.fn(),
 }));
 
 jest.mock('@/features/auth/service', () => ({
@@ -23,6 +24,7 @@ const replaceMock = jest.fn();
 const loginMock = jest.mocked(authService.login);
 const verifyMfaMock = jest.mocked(authService.verifyMfa);
 const useRouterMock = jest.mocked(useRouter);
+const useSearchParamsMock = jest.mocked(useSearchParams);
 
 const mfaChallenge = {
   mfa_required: true as const,
@@ -41,6 +43,7 @@ describe('LoginForm', () => {
     loginMock.mockReset();
     verifyMfaMock.mockReset();
     useRouterMock.mockReturnValue({ replace: replaceMock } as never);
+    useSearchParamsMock.mockReturnValue(new URLSearchParams() as never);
   });
 
   async function submitCredentials(): Promise<void> {
@@ -99,6 +102,34 @@ describe('LoginForm', () => {
       expect(replaceMock).toHaveBeenCalledWith('/dashboard');
     });
     expect(screen.queryByLabelText('Authentication code')).not.toBeInTheDocument();
+  });
+
+  it('follows a safe ?next= path after signing in', async () => {
+    loginMock.mockResolvedValueOnce({ kind: 'authenticated' });
+    useSearchParamsMock.mockReturnValue(
+      new URLSearchParams({ next: '/invitations/token-1' }) as never,
+    );
+
+    render(<LoginForm />);
+    await submitCredentials();
+
+    await waitFor(() => {
+      expect(replaceMock).toHaveBeenCalledWith('/invitations/token-1');
+    });
+  });
+
+  it('ignores an external ?next= value and goes to the dashboard', async () => {
+    loginMock.mockResolvedValueOnce({ kind: 'authenticated' });
+    useSearchParamsMock.mockReturnValue(
+      new URLSearchParams({ next: 'https://evil.example/phish' }) as never,
+    );
+
+    render(<LoginForm />);
+    await submitCredentials();
+
+    await waitFor(() => {
+      expect(replaceMock).toHaveBeenCalledWith('/dashboard');
+    });
   });
 
   it('renders field errors from the validation envelope', async () => {
