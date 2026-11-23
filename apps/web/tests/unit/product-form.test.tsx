@@ -37,9 +37,12 @@ const existingProduct = {
   id: 'product-1',
   organization_id: 'org-1',
   name: 'Milo 500g',
+  description: null,
   sku: 'MILO-500',
+  barcode: null,
   type: 'stocked' as const,
   price: '2500.0000',
+  reorder_point: null,
   tax_code: null,
   unit_of_measure: units[0],
   category: categories[0],
@@ -103,9 +106,12 @@ describe('ProductForm', () => {
 
     expect(createProductMock).toHaveBeenCalledWith('org-1', {
       name: 'Milo 500g',
+      description: null,
       sku: null,
+      barcode: null,
       type: 'stocked',
       price: '2500.50',
+      reorder_point: null,
       unit_of_measure_id: 'unit-1',
       category_id: null,
     });
