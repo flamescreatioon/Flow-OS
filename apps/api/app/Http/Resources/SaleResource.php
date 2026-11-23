@@ -15,6 +15,13 @@ class SaleResource extends JsonResource
             'organization_id' => $this->organization_id,
             'customer_id' => $this->customer_id,
             'customer_name' => $this->customer_name,
+            'cashier_id' => $this->cashier_id,
+            // A minimal display shape on purpose: the sale history needs the
+            // counter operator's name, not the user record.
+            'cashier' => $this->whenLoaded('cashier', fn () => $this->cashier === null ? null : [
+                'id' => $this->cashier->id,
+                'name' => $this->cashier->name,
+            ]),
             'location_id' => $this->location_id,
             'location' => new InventoryLocationResource($this->whenLoaded('location')),
             'sale_number' => $this->sale_number,

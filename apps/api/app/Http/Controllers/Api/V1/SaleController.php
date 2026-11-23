@@ -54,7 +54,7 @@ class SaleController
             abort(422, $exception->getMessage());
         }
 
-        return (new SaleResource($sale->load(['lines', 'customer', 'location'])))->response()->setStatusCode(201);
+        return (new SaleResource($sale->load(['lines', 'customer', 'cashier', 'location'])))->response()->setStatusCode(201);
     }
 
     public function show(Request $request, Organization $organization, Sale $sale)
@@ -62,7 +62,7 @@ class SaleController
         $this->permission($request, $organization, PermissionKey::SaleView->value);
         $this->assertBelongsToOrganization($sale, $organization);
 
-        return new SaleResource($sale->load(['lines', 'customer', 'location', 'returns.lines']));
+        return new SaleResource($sale->load(['lines', 'customer', 'cashier', 'location', 'returns.lines']));
     }
 
     public function void(Request $request, Organization $organization, Sale $sale, SaleService $service)

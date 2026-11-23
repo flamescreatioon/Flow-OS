@@ -94,6 +94,7 @@ final class SaleService
                 'organization_id' => $organization->id,
                 'customer_id' => $customer?->id,
                 'customer_name' => $customer?->name,
+                'cashier_id' => $actor->id,
                 'location_id' => $location->id,
                 'sale_number' => $number,
                 'document_number' => app(DocumentNumberService::class)->render(DocumentNumberService::SALE, $number),
@@ -162,7 +163,7 @@ final class SaleService
                 ]
             );
 
-            return $sale->load(['lines', 'customer', 'location']);
+            return $sale->load(['lines', 'customer', 'cashier', 'location']);
         });
     }
 
@@ -244,7 +245,7 @@ final class SaleService
                 ]
             );
 
-            return $sale->load(['lines', 'customer', 'location']);
+            return $sale->load(['lines', 'customer', 'cashier', 'location']);
         });
     }
 

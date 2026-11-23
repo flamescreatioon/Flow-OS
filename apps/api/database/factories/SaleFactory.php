@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\InventoryLocation;
 use App\Models\Organization;
 use App\Models\Sale;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Ramsey\Uuid\Uuid;
 
@@ -23,6 +24,7 @@ class SaleFactory extends Factory
             'organization_id' => Organization::factory(),
             'customer_id' => null,
             'customer_name' => null,
+            'cashier_id' => null,
             'location_id' => InventoryLocation::factory(),
             'sale_number' => 1,
             'document_number' => 'SALE-000001',
@@ -49,6 +51,13 @@ class SaleFactory extends Factory
         return $this->state(fn (): array => [
             'customer_id' => $customer->id,
             'customer_name' => $customer->name,
+        ]);
+    }
+
+    public function forCashier(User $cashier): static
+    {
+        return $this->state(fn (): array => [
+            'cashier_id' => $cashier->id,
         ]);
     }
 

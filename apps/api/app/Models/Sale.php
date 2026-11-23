@@ -35,6 +35,7 @@ class Sale extends Model
         'organization_id',
         'customer_id',
         'customer_name',
+        'cashier_id',
         'location_id',
         'sale_number',
         'document_number',
@@ -89,6 +90,13 @@ class Sale extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    /** The member who completed the sale at the counter; null for sales
+     * recorded before cashier attribution existed. */
+    public function cashier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cashier_id');
     }
 
     public function location(): BelongsTo
