@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\MembershipStatus;
+use App\Enums\PlatformRole;
 use App\Enums\UserStatus;
 use App\Models\Concerns\Searchable;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -41,6 +42,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
         'status' => UserStatus::class,
+        'platform_role' => PlatformRole::class,
         'mfa_secret' => 'encrypted',
         'mfa_pending_secret' => 'encrypted',
         'mfa_recovery_codes' => 'array',

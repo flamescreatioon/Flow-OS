@@ -4,6 +4,7 @@ namespace App\Http;
 
 use App\Http\Middleware\EncryptCookies;
 use App\Http\Middleware\EnsureActiveUser;
+use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\EnsureVerifiedEmailForWrites;
 use App\Http\Middleware\IdempotencyKeyMiddleware;
 use App\Http\Middleware\PreventRequestsDuringMaintenance;
@@ -96,6 +97,7 @@ class Kernel extends HttpKernel
         'verified' => EnsureEmailIsVerified::class,
         'tenant' => TenantMiddleware::class,
         'active-user' => EnsureActiveUser::class,
+        'platform-admin' => EnsurePlatformAdmin::class,
         'verified-writes' => EnsureVerifiedEmailForWrites::class,
         'idempotency' => IdempotencyKeyMiddleware::class,
     ];

@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\MembershipController;
 use App\Http\Controllers\Api\V1\OrganizationController;
+use App\Http\Controllers\Api\V1\PlatformOrganizationController;
 use App\Http\Controllers\Api\V1\PosCatalogController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\RoleController;
@@ -212,6 +213,19 @@ Route::prefix('v1')->group(function () {
             });
         });
 
+    });
+
+    // Platform back office (ADR 0038). Authorization comes from the user's
+    // platform role, not from organization memberships; platform admins do
+    // not need a membership in the organizations listed here.
+    Route::prefix('platform')->middleware(['auth:sanctum', 'active-user', 'platform-admin', 'throttle:api-standard'])->group(function () {
+        Route::get('/organizations', [PlatformOrganizationController::class, 'index']);
+        Route::get('/organizations/{organization}', [PlatformOrganizationController::class, 'show']);
+
+        Route::middleware(['verified-writes'])->group(function () {
+            Route::post('/organizations/{organization}/suspend', [PlatformOrganizationController::class, 'suspend']);
+            Route::post('/organizations/{organization}/activate', [PlatformOrganizationController::class, 'activate']);
+        });
     });
 
     // API routes will be added here
