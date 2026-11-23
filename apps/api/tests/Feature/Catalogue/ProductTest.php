@@ -226,4 +226,122 @@ class ProductTest extends TestCase
             'type' => 'service',
         ])->assertUnprocessable();
     }
+
+    /**
+     * @return array{0: Organization, 1: UnitOfMeasure}
+     */
+    private function productContext(): array
+    {
+        $organization = Organization::factory()->create();
+        $user = User::factory()->create(['email_verified_at' => now()]);
+        $this->createOrganizationAdmin($organization, $user);
+        $unit = UnitOfMeasure::factory()->for($organization)->create();
+        Sanctum::actingAs($user);
+
+        return [$organization, $unit];
+    }
+
+    public function test_a_product_can_carry_a_description_barcode_and_reorder_point(): void
+    {
+        [$organization, $unit] = $this->productContext();
+
+        $this->postJson("/api/v1/organizations/{$organization->id}/products", [
+            'name' => 'Peak Milk 170g',
+            'description' => 'Evaporated milk, 170g tin.',
+            'barcode' => '5901234123457',
+            'type' => 'stocked',
+            'price' => '450.0000',
+            'reorder_point' => '24.000',
+            'unit_of_measure_id' => $unit->id,
+        ])->assertCreated()
+            ->assertJsonPath('data.description', 'Evaporated milk, 170g tin.')
+            ->assertJsonPath('data.barcode', '5901234123457')
+            ->assertJsonPath('data.reorder_point', '24.000');
+
+        $this->assertDatabaseHas('products', [
+            'organization_id' => $organization->id,
+            'barcode' => '5901234123457',
+            'reorder_point' => 24000,
+        ]);
+    }
+
+    public function test_a_blank_barcode_is_stored_as_none(): void
+    {
+        [$organization, $unit] = $this->productContext();
+
+        $this->postJson("/api/v1/organizations/{$organization->id}/products", [
+            'name' => 'Unlabelled',
+            'barcode' => '   ',
+            'type' => 'stocked',
+            'price' => '10.0000',
+            'unit_of_measure_id' => $unit->id,
+        ])->assertCreated()
+            ->assertJsonPath('data.barcode', null);
+    }
+
+    public function test_a_barcode_is_unique_inside_an_organization_only(): void
+    {
+        [$organization, $unit] = $this->productContext();
+
+        $payload = [
+            'name' => 'Peak Milk 170g',
+            'barcode' => '5901234123457',
+            'type' => 'stocked',
+            'price' => '450.0000',
+            'unit_of_measure_id' => $unit->id,
+        ];
+
+        $this->postJson("/api/v1/organizations/{$organization->id}/products", $payload)
+            ->assertCreated();
+
+        // The same code twice in one organization is a domain error, not a
+        // database constraint failure.
+        $this->postJson("/api/v1/organizations/{$organization->id}/products", $payload)
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Another product in this organization already uses that barcode.');
+
+        // The same manufacturer code in another organization is fine.
+        $other = Organization::factory()->create();
+        $otherUser = User::factory()->create(['email_verified_at' => now()]);
+        $this->createOrganizationAdmin($other, $otherUser);
+        $otherUnit = UnitOfMeasure::factory()->for($other)->create();
+        Sanctum::actingAs($otherUser);
+
+        $this->postJson("/api/v1/organizations/{$other->id}/products", [
+            ...$payload,
+            'unit_of_measure_id' => $otherUnit->id,
+        ])->assertCreated();
+    }
+
+    public function test_a_product_may_keep_its_own_barcode_when_updated(): void
+    {
+        [$organization, $unit] = $this->productContext();
+
+        $product = Product::factory()->for($organization)->withUnit($unit)->create([
+            'barcode' => '5901234123457',
+        ]);
+
+        $this->patchJson("/api/v1/organizations/{$organization->id}/products/{$product->id}", [
+            'name' => 'Renamed Product',
+            'barcode' => '5901234123457',
+        ])->assertOk()
+            ->assertJsonPath('data.name', 'Renamed Product')
+            ->assertJsonPath('data.barcode', '5901234123457');
+    }
+
+    public function test_a_reorder_point_must_be_a_non_negative_quantity(): void
+    {
+        [$organization, $unit] = $this->productContext();
+
+        foreach (['-1.000', '1.0001', 'nope'] as $reorderPoint) {
+            $this->postJson("/api/v1/organizations/{$organization->id}/products", [
+                'name' => 'Bad Reorder Point',
+                'type' => 'stocked',
+                'price' => '10.0000',
+                'reorder_point' => $reorderPoint,
+                'unit_of_measure_id' => $unit->id,
+            ])->assertUnprocessable()
+                ->assertJsonPath('error.code', 'VALIDATION_ERROR');
+        }
+    }
 }

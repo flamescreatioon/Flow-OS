@@ -21,9 +21,14 @@ export interface ListProductsParams {
 
 export interface CreateProductInput {
   name: string;
+  description?: string | null;
   sku?: string | null;
+  /** Unique inside the organization; scanned at the POS terminal. */
+  barcode?: string | null;
   type: ProductType;
   price: string;
+  /** A quantity string. Null unwatches the product for low-stock reporting. */
+  reorder_point?: string | null;
   tax_code?: string | null;
   unit_of_measure_id: string;
   category_id?: string | null;

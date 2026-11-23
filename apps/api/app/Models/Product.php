@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Domain\Catalogue\ValueObjects\UnitPrice;
+use App\Domain\Shared\ValueObjects\Quantity;
 use App\Enums\ProductType;
 use App\Models\Concerns\Searchable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -33,15 +34,19 @@ class Product extends Model
         'unit_of_measure_id',
         'category_id',
         'name',
+        'description',
         'sku',
+        'barcode',
         'type',
         'tax_code',
         'price',
+        'reorder_point',
     ];
 
     protected $casts = [
         'type' => ProductType::class,
         'price' => 'integer',
+        'reorder_point' => 'integer',
         'archived_at' => 'datetime',
     ];
 
@@ -95,5 +100,14 @@ class Product extends Model
     public function unitPrice(): UnitPrice
     {
         return UnitPrice::of($this->price);
+    }
+
+    /**
+     * The quantity below which the product is reported as low, or null when
+     * the product is not watched.
+     */
+    public function reorderPoint(): ?Quantity
+    {
+        return $this->reorder_point === null ? null : Quantity::of($this->reorder_point);
     }
 }

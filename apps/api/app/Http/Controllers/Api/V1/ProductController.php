@@ -42,7 +42,7 @@ class ProductController
         }
 
         if (! empty($filters['q'])) {
-            $query->search($filters['q'], ['name', 'sku']);
+            $query->search($filters['q'], ['name', 'sku', 'barcode']);
         }
 
         $sort = $filters['sort'] ?? null;
