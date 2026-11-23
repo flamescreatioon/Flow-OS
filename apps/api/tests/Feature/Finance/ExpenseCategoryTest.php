@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Finance;
 
-use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\Organization;
 use App\Models\User;

@@ -64,7 +64,6 @@ final class DecimalMath
         return $left * $right;
     }
 
-
     /**
      * Divide two integers, rounding half-up away from zero on exact halves.
      *

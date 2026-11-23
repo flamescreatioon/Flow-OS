@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Invoicing;
 
+use App\Application\Invoicing\InvoiceService;
 use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\Organization;
@@ -204,7 +205,7 @@ class InvoiceTest extends TestCase
         $this->expectException(\LogicException::class);
         $this->expectExceptionMessage('Only a draft invoice can be edited.');
 
-        app(\App\Application\Invoicing\InvoiceService::class)->updateDraft(
+        app(InvoiceService::class)->updateDraft(
             $organization,
             $stale,
             ['note' => 'raced edit'],
