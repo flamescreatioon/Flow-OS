@@ -122,22 +122,24 @@ class ApiClient {
     });
   }
 
-  put<T>(endpoint: string, data: unknown) {
+  put<T>(endpoint: string, data: unknown, headers?: Record<string, string>) {
     return this.request<T>(endpoint, {
       method: 'PUT',
       body: JSON.stringify(data),
+      headers,
     });
   }
 
-  patch<T>(endpoint: string, data: unknown) {
+  patch<T>(endpoint: string, data: unknown, headers?: Record<string, string>) {
     return this.request<T>(endpoint, {
       method: 'PATCH',
       body: JSON.stringify(data),
+      headers,
     });
   }
 
-  delete<T>(endpoint: string) {
-    return this.request<T>(endpoint, { method: 'DELETE' });
+  delete<T>(endpoint: string, headers?: Record<string, string>) {
+    return this.request<T>(endpoint, { method: 'DELETE', headers });
   }
 }
 
