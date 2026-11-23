@@ -30,6 +30,21 @@ class TenantResolutionTest extends TestCase
         $this->assertFalse(app(TenantContext::class)->hasOrganization());
     }
 
+    public function test_ip_hosts_do_not_swallow_the_organization_header(): void
+    {
+        // 127.0.0.1 must not be parsed as subdomain "127": dotted IP segments
+        // are not subdomains, so the X-Organization-ID header still applies.
+        $organization = Organization::factory()->create();
+        $user = User::factory()->create();
+        OrganizationMembership::factory()->for($user)->for($organization)->active()->create();
+        Sanctum::actingAs($user);
+
+        $this->withHeaders(['X-Organization-ID' => $organization->id])
+            ->get('http://127.0.0.1/api/v1/test-tenant-context')
+            ->assertOk()
+            ->assertJson(['organization_id' => $organization->id]);
+    }
+
     public function test_header_alone_cannot_bypass_membership(): void
     {
         $allowedOrganization = Organization::factory()->create();
