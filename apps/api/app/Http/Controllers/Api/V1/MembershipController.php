@@ -20,7 +20,7 @@ class MembershipController
         $this->permission($request, $organization, PermissionKey::MembershipView->value);
         $filters = $request->validated();
 
-        $query = $organization->memberships()->with('user');
+        $query = $organization->memberships()->with(['user', 'roles']);
 
         if (! empty($filters['status'])) {
             $query->where('status', $filters['status']);
@@ -38,7 +38,7 @@ class MembershipController
         $this->permission($request, $organization, PermissionKey::MembershipView->value);
         $this->belongsToOrganization($membership, $organization);
 
-        return new OrganizationMembershipResource($membership->load('user'));
+        return new OrganizationMembershipResource($membership->load(['user', 'roles']));
     }
 
     public function suspend(Request $request, Organization $organization, OrganizationMembership $membership, MembershipLifecycleService $service)
@@ -64,7 +64,7 @@ class MembershipController
         try {
             $membership = $service->transition($membership, $status, $request->user());
 
-            return new OrganizationMembershipResource($membership->load('user'));
+            return new OrganizationMembershipResource($membership->load(['user', 'roles']));
         } catch (LogicException) {
             abort(422);
         }

@@ -21,6 +21,7 @@ class OrganizationMembershipResource extends JsonResource
                 'name' => $this->user?->name,
                 'email' => $this->user?->email,
             ]),
+            'roles' => RoleResource::collection($this->whenLoaded('roles')),
         ];
     }
 }
