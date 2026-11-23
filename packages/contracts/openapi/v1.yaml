@@ -10,8 +10,9 @@ info:
     Organization invitations/memberships, Organization-scoped RBAC, Devices, Audit events,
     Catalogue (products, categories, units of measure), and Inventory (locations, stock movements,
     balances, counts, transfers) are implemented in this repository. This contract describes deployed
-    endpoints only: organization deletion and platform user administration are not part of the API
-    and are not described here.
+    endpoints only: organization deletion and platform user impersonation are not part of the API.
+    The platform back office (`/platform/*`) is limited to organization listing and lifecycle and
+    requires the `platform_admin` platform role (ADR 0038).
 
     ## Authentication
 
@@ -1180,6 +1181,26 @@ paths:
         - { name: location_id, in: query, schema: { $ref: '#/components/schemas/UUID' } }
       responses: { '200': { description: Paginated stock balances, content: { application/json: { schema: { $ref: '#/components/schemas/PaginatedStockBalancesResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '429': { $ref: '#/components/responses/RateLimited' } }
 
+  /organizations/{organization}/low-stock:
+    parameters: [{ $ref: '#/components/parameters/NestedOrganizationId' }]
+    get:
+      operationId: listLowStock
+      summary: List products below their reorder point
+      description: |
+        Requires the `stock.view` permission. A product is low when its organization-wide
+        quantity on hand (the sum of its derived balances) is below the reorder point it
+        carries; a watched product with no balances reads as zero. Unwatched products,
+        archived products, and non-stocked products are never reported. The list writes
+        nothing; the quantities remain derived from the movement ledger. `last_unit_cost`
+        is the cost recorded on the most recent valued movement and is the best available
+        restocking estimate, not a catalogue price.
+      tags: [Inventory]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses: { '200': { description: Paginated low-stock products, content: { application/json: { schema: { $ref: '#/components/schemas/PaginatedLowStockResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
   /organizations/{organization}/stock-counts:
     parameters: [{ $ref: '#/components/parameters/NestedOrganizationId' }]
     post:
@@ -1347,7 +1368,7 @@ paths:
       parameters:
         - { name: status, in: query, schema: { $ref: '#/components/schemas/SaleStatus' } }
         - { name: payment_method, in: query, schema: { type: string, enum: [cash, bank_transfer, card, other] } }
-        - { name: sold_on, in: query, description: Calendar day filter, YYYY-MM-DD., schema: { type: string, format: date } }
+        - { name: sold_on, in: query, description: 'Calendar day filter, YYYY-MM-DD.', schema: { type: string, format: date } }
       responses: { '200': { description: Paginated sales, content: { application/json: { schema: { $ref: '#/components/schemas/PaginatedSalesResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
     post:
       operationId: createSale
@@ -1636,6 +1657,117 @@ paths:
       tags: [Reporting]
       security: [{ bearerAuth: [] }]
       responses: { '200': { description: Dashboard summary, content: { application/json: { schema: { $ref: '#/components/schemas/DashboardSummaryResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '404': { $ref: '#/components/responses/NotFound' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /platform/organizations:
+    get:
+      operationId: listPlatformOrganizations
+      summary: List all organizations across tenants
+      description: |
+        Platform back-office endpoint (ADR 0038). Requires the caller to hold the `platform_admin`
+        platform role — organization memberships and tenant selectors never grant this authority.
+        Lists every organization regardless of the caller's memberships, with member counts.
+      tags: [Platform]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/OrganizationStatus' }
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 255 }
+          description: Search by organization name or slug.
+        - name: sort
+          in: query
+          schema: { type: string, enum: [name, '-name', created_at, '-created_at'], default: '-created_at' }
+      responses:
+        '200':
+          description: Paginated organizations across tenants
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPlatformOrganizationsResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /platform/organizations/{organization}:
+    parameters:
+      - name: organization
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/UUID' }
+    get:
+      operationId: showPlatformOrganization
+      summary: Show any organization with cross-tenant counts
+      description: Platform back-office endpoint (ADR 0038); requires the `platform_admin` platform role.
+      tags: [Platform]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Organization with membership and branch counts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformOrganizationResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /platform/organizations/{organization}/suspend:
+    parameters:
+      - name: organization
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/UUID' }
+    post:
+      operationId: suspendPlatformOrganization
+      summary: Suspend any organization
+      description: |
+        Platform back-office endpoint (ADR 0038); requires the `platform_admin` platform role and a
+        verified email. Records an audit event attributed to the acting platform administrator with
+        `via: platform`. Closed organizations cannot be suspended (422).
+      tags: [Platform]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Suspended organization
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformOrganizationResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /platform/organizations/{organization}/activate:
+    parameters:
+      - name: organization
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/UUID' }
+    post:
+      operationId: activatePlatformOrganization
+      summary: Reactivate a suspended organization
+      description: Platform back-office endpoint (ADR 0038); requires the `platform_admin` platform role and a verified email.
+      tags: [Platform]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Activated organization
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformOrganizationResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /organizations/{organization}/expense-categories:
     parameters: [{ $ref: '#/components/parameters/NestedOrganizationId' }]
@@ -2047,6 +2179,43 @@ components:
         total:
           type: integer
 
+    PlatformOrganization:
+      description: An organization as seen from the platform back office (ADR 0038), with cross-tenant counts.
+      allOf:
+        - $ref: '#/components/schemas/Organization'
+        - type: object
+          properties:
+            memberships_count:
+              type: integer
+              nullable: true
+              description: Present when the endpoint counts memberships.
+            branches_count:
+              type: integer
+              nullable: true
+              description: Present when the endpoint counts branches.
+
+    PlatformOrganizationResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/PlatformOrganization'
+
+    PaginatedPlatformOrganizationsResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlatformOrganization'
+        current_page:
+          type: integer
+        last_page:
+          type: integer
+        per_page:
+          type: integer
+        total:
+          type: integer
+
     Branch:
       type: object
       properties:
@@ -2198,6 +2367,11 @@ components:
           format: email
         status:
           $ref: '#/components/schemas/UserStatus'
+        platform_role:
+          description: Platform-level actor role (ADR 0038); null for business users. Never derived from organization memberships.
+          type: string
+          nullable: true
+          enum: [platform_admin]
         created_at:
           type: string
           format: date-time
@@ -2546,9 +2720,16 @@ components:
           $ref: '#/components/schemas/UUID'
         name:
           type: string
+        description:
+          type: string
+          nullable: true
         sku:
           type: string
           nullable: true
+        barcode:
+          type: string
+          nullable: true
+          description: Unique inside the organization; scanned at the POS terminal.
         type:
           $ref: '#/components/schemas/ProductType'
         price:
@@ -2556,6 +2737,13 @@ components:
           description: Exact unit price decimal string in the organization currency, carried to the unit price scale of 4 fractional digits.
           pattern: '^-?\d+(\.\d{1,4})?$'
           example: "1500.0000"
+        reorder_point:
+          type: string
+          nullable: true
+          description: |
+            The quantity below which the product is reported as low, as an exact decimal
+            string at the quantity scale of 3 fractional digits. Null means the product
+            is not watched. A policy read by inventory, not a stock quantity.
         tax_code:
           type: string
           nullable: true
@@ -2660,6 +2848,38 @@ components:
           $ref: '#/components/schemas/InventoryLocation'
         updated_at: { type: string, format: date-time }
 
+    LowStockProduct:
+      type: object
+      description: |
+        A watched product reported below its reorder point. Quantities are organization-wide
+        and derived from the movement ledger; the shortfall reaches the reorder point, not zero.
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        name:
+          type: string
+        sku:
+          type: string
+          nullable: true
+        barcode:
+          type: string
+          nullable: true
+        unit_of_measure:
+          $ref: '#/components/schemas/UnitOfMeasure'
+        category:
+          $ref: '#/components/schemas/Category'
+        quantity:
+          $ref: '#/components/schemas/DecimalString'
+        reorder_point:
+          $ref: '#/components/schemas/DecimalString'
+        shortfall:
+          $ref: '#/components/schemas/DecimalString'
+        last_unit_cost:
+          type: string
+          nullable: true
+          description: Cost recorded on the most recent valued movement, exact decimal string at the unit price scale; null until one exists.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+
     CreateProductRequest:
       type: object
       required: [name, type, price, unit_of_measure_id]
@@ -2668,16 +2888,31 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+          nullable: true
         sku:
           type: string
           maxLength: 100
           nullable: true
+        barcode:
+          type: string
+          maxLength: 100
+          nullable: true
+          description: Unique inside the organization; scanned at the POS terminal.
         type:
           $ref: '#/components/schemas/ProductType'
         price:
           type: string
           description: Exact unit price decimal string with at most 4 fractional digits, in the organization currency.
           pattern: '^-?\d+(\.\d{1,4})?$'
+        reorder_point:
+          type: string
+          nullable: true
+          description: |
+            The quantity below which the product is reported as low, as an exact decimal
+            string with at most 3 fractional digits. Null stops watching the product.
         tax_code:
           type: string
           maxLength: 50
@@ -2696,15 +2931,30 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+          nullable: true
         sku:
           type: string
           maxLength: 100
           nullable: true
+        barcode:
+          type: string
+          maxLength: 100
+          nullable: true
+          description: Unique inside the organization; scanned at the POS terminal.
         type:
           $ref: '#/components/schemas/ProductType'
         price:
           type: string
           pattern: '^-?\d+(\.\d{1,4})?$'
+        reorder_point:
+          type: string
+          nullable: true
+          description: |
+            The quantity below which the product is reported as low, as an exact decimal
+            string with at most 3 fractional digits. Null stops watching the product.
         tax_code:
           type: string
           maxLength: 50
@@ -2991,6 +3241,18 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/StockBalance'
+        current_page: { type: integer }
+        last_page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+
+    PaginatedLowStockResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LowStockProduct'
         current_page: { type: integer }
         last_page: { type: integer }
         per_page: { type: integer }
@@ -3688,6 +3950,9 @@ components:
             products_in_stock:
               type: integer
               description: Distinct products with a non-zero balance.
+            low_stock:
+              type: integer
+              description: Watched products whose organization-wide quantity on hand is below their reorder point; the same predicate the low-stock list uses.
             invoices_by_status:
               type: object
               properties:
@@ -3864,6 +4129,10 @@ components:
         sku:
           type: string
           nullable: true
+        barcode:
+          type: string
+          nullable: true
+          description: Scannable code; a barcode gun types it into the same search box as a name.
         type:
           type: string
           enum: [stocked, non_stocked, service]
