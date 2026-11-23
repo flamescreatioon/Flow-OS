@@ -19,6 +19,7 @@ use Ramsey\Uuid\Uuid;
 class GoodsReceiptLine extends Model
 {
     use HasFactory;
+
     protected $table = 'goods_receipt_lines';
 
     protected $keyType = 'string';
