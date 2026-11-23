@@ -33,6 +33,7 @@ class DashboardSummaryResource extends JsonResource
             'products' => $data['products'],
             'stock_units' => $data['stock_units'],
             'products_in_stock' => $data['products_in_stock'],
+            'low_stock' => $data['low_stock'],
             'invoices_by_status' => $data['invoices_by_status'],
             'revenue_by_month' => array_map(
                 fn (array $point) => [

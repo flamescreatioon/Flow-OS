@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
+  AlertTriangle,
   Building2,
   Circle,
   ReceiptText,
@@ -242,6 +243,17 @@ function DashboardContent({
               value={formatDecimalString(summary.stock_units)}
               hint={`Across ${summary.products_in_stock} ${summary.products_in_stock === 1 ? 'product' : 'products'} (${summary.products} in catalogue)`}
               icon={Warehouse}
+              href="/inventory"
+            />
+            <SummaryCard
+              label="Low stock"
+              value={String(summary.low_stock)}
+              hint={
+                summary.low_stock === 0
+                  ? 'Everything watched is above its reorder point'
+                  : `${summary.low_stock} ${summary.low_stock === 1 ? 'product needs' : 'products need'} restocking`
+              }
+              icon={AlertTriangle}
               href="/inventory"
             />
           </section>

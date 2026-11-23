@@ -2,6 +2,7 @@
 
 namespace App\Application\Reporting;
 
+use App\Application\Inventory\LowStockService;
 use App\Domain\Catalogue\ValueObjects\UnitPrice;
 use App\Domain\Shared\ValueObjects\Quantity;
 use App\Enums\InvoiceStatus;
@@ -98,6 +99,10 @@ final class DashboardSummaryService
             ->distinct('product_id')
             ->count('product_id');
 
+        // The same predicate the low-stock list uses, so the dashboard card
+        // and the list never disagree.
+        $lowStock = app(LowStockService::class)->count($organization);
+
         $statusCounts = ['draft' => 0, 'issued' => 0, 'voided' => 0];
         $byStatus = Invoice::query()
             ->where('organization_id', $organization->id)
@@ -127,6 +132,7 @@ final class DashboardSummaryService
             'products' => $products,
             'stock_units' => Quantity::of($stockUnits)->toString(),
             'products_in_stock' => $productsInStock,
+            'low_stock' => $lowStock,
             'invoices_by_status' => $statusCounts,
             'revenue_by_month' => $this->revenueByMonth($organization->id),
             'sales_by_month' => $this->salesByMonth($organization->id),

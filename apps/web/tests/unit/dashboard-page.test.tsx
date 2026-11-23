@@ -50,6 +50,7 @@ function testUserWith(overrides: Partial<User> = {}): User {
     name: 'Ada Obi',
     email: 'ada@example.com',
     status: 'active',
+    platform_role: null,
     email_verified_at: null,
     created_at: '2026-10-01T00:00:00Z',
     updated_at: '2026-10-01T00:00:00Z',
@@ -93,6 +94,7 @@ const summary = {
   products: 1,
   stock_units: '5.000',
   products_in_stock: 1,
+  low_stock: 1,
   invoices_by_status: { draft: 1, issued: 1, voided: 0 },
   revenue_by_month: [
     { month: '2026-06', total: '0.0000' },
@@ -189,6 +191,8 @@ describe('DashboardPage', () => {
     expect(screen.getByText('Customers')).toBeInTheDocument();
     expect(screen.getByText('Suppliers')).toBeInTheDocument();
     expect(screen.getByText('Stock on hand')).toBeInTheDocument();
+    expect(screen.getByText('Low stock')).toBeInTheDocument();
+    expect(screen.getByText('1 product needs restocking')).toBeInTheDocument();
 
     // The charts are graphics with accessible names summarising their data.
     expect(

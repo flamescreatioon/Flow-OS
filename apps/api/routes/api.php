@@ -120,6 +120,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/inventory-locations/{location}', [InventoryLocationController::class, 'show']);
             Route::get('/stock-movements', [StockController::class, 'indexMovements']);
             Route::get('/stock-balances', [StockController::class, 'indexBalances']);
+            Route::get('/low-stock', [StockController::class, 'indexLowStock']);
 
             Route::middleware(['verified-writes'])->group(function () {
                 Route::post('/products', [ProductController::class, 'store']);

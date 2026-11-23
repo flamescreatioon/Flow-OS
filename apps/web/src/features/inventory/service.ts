@@ -3,6 +3,7 @@ import { toPaginated } from '@/utils/pagination';
 import type {
   ApiResponse,
   InventoryLocation,
+  LowStockProduct,
   PaginatedResponse,
   StockBalance,
   StockMovement,
@@ -156,6 +157,23 @@ export async function listStockBalances(
       product_id: params.productId,
       location_id: params.locationId,
       page: params.page,
+    })}`,
+  ));
+}
+
+/**
+ * Watched products at or below their reorder point, organization-wide.
+ * The list is derived from recorded movements; nothing is written here.
+ */
+export async function listLowStock(
+  organizationId: string,
+  params: { page?: number; perPage?: number } = {},
+): Promise<PaginatedResponse<LowStockProduct>> {
+  return toPaginated(
+    await api.get<PaginatedResponse<LowStockProduct>>(
+    `${organizationPath(organizationId)}/low-stock${query({
+      page: params.page,
+      per_page: params.perPage,
     })}`,
   ));
 }

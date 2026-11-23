@@ -80,7 +80,9 @@ class DashboardSummaryTest extends TestCase
 
         Customer::factory()->for($organization)->create();
         Supplier::factory()->for($organization)->create();
-        $product = Product::factory()->for($organization)->stocked()->create();
+        // 5 on hand against a reorder point of 10: the dashboard card and the
+        // low-stock list share one predicate.
+        $product = Product::factory()->for($organization)->stocked()->create(['reorder_point' => 10000]);
         $location = InventoryLocation::factory()->for($organization)->create();
         StockBalance::factory()->for($organization)->create([
             'product_id' => $product->id,
@@ -105,6 +107,7 @@ class DashboardSummaryTest extends TestCase
             ->assertJsonPath('data.products', 1)
             ->assertJsonPath('data.stock_units', '5.000')
             ->assertJsonPath('data.products_in_stock', 1)
+            ->assertJsonPath('data.low_stock', 1)
             ->assertJsonPath('data.invoices_by_status.draft', 1)
             ->assertJsonPath('data.invoices_by_status.issued', 2)
             ->assertJsonPath('data.invoices_by_status.voided', 1);
@@ -166,6 +169,7 @@ class DashboardSummaryTest extends TestCase
             ->assertJsonPath('data.customers', 0)
             ->assertJsonPath('data.stock_units', '0.000')
             ->assertJsonPath('data.products_in_stock', 0)
+            ->assertJsonPath('data.low_stock', 0)
             ->assertJsonPath('data.invoices_by_status.draft', 0);
 
         $months = $response->json('data.revenue_by_month');
