@@ -4,6 +4,7 @@ const nextConfig = {
   transpilePackages: [],
   experimental: {
     optimizePackageImports: [],
+    agentUpgrade: "security",
   },
 };
 
