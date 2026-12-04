@@ -1,0 +1,11 @@
+.env
+.env.*
+node_modules
+.next
+# Production image runs `next build`, not jest. tests/ holds a
+# monorepo-relative import (../../../../packages/types) that only
+# resolves from a full checkout, so it must not ship in the image.
+tests/
+coverage/
+.idea/
+.vscode/
