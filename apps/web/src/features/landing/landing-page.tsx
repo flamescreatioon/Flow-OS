@@ -29,42 +29,48 @@ const NAV_LINKS = [
   { label: 'FAQ', href: '#faq' },
 ];
 
-const TRUSTED_BY = ['ShopPlus', 'Cirecles', 'Catalog', 'Layers', 'Quotient'];
+const TRUSTED_BY = [
+  'Retail',
+  'Restaurant',
+  'Wholesale',
+  'Factories',
+  'Services',
+];
 
 const FEATURE_CARDS = [
   {
     icon: BarChart3,
-    title: 'Advance analytics',
-    body: 'flowOS gives you the blocks needed to create a truly professional view of your sales and web page.',
+title: 'Fast offline POS',
+body: 'Ring up sales in seconds with zero network. Cash, transfer, discounts, and receipts, all queued and synced automatically.',
     tint: 'bg-orange-100 text-orange-600',
     card: 'bg-orange-50',
   },
   {
     icon: CreditCard,
-    title: 'Easy payment method',
-    body: 'flowOS gives you the blocks needed to create a truly professional view of your sales and web page.',
+title: 'Stock you can trust',
+body: 'Every sale, purchase, and transfer is a tracked movement. Low-stock alerts and per-branch levels, no guesswork.',
     tint: 'bg-sky-100 text-sky-600',
     card: 'bg-sky-50',
   },
   {
     icon: Layers,
-    title: 'Fully integrated',
-    body: 'flowOS gives you the blocks needed to create a truly professional view of your sales and web page.',
+title: 'Money accurate to the kobo',
+body: 'No float rounding, ever. Cashier closures, expenses, and profit reports that balance every time.',
     tint: 'bg-lime-100 text-lime-600',
     card: 'bg-lime-50',
   },
 ] as const;
 
 const SOLUTION_POINTS_A = [
-  'Cloud-Based Infrastructure',
-  'Real-time Collaboration',
-  'Scalability for Growth',
+'Works fully offline',
+'Auto-sync with conflict safety',
+'Per-cashier, per-branch tracking',
 ] as const;
 
 const SOLUTION_POINTS_B = [
-  'Advanced Reporting',
-  'Offline-First Operation',
-  'Branch and Staff Management',
+'Advanced reports',
+'Low-stock alerts',
+'Staff roles and approvals',
 ] as const;
 
 type Plan = {
@@ -84,43 +90,40 @@ const PLANS: readonly Plan[] = [
     name: 'Basic',
     monthly: 2500000,
     yearly: 25000000,
-    blurb:
-      'flowOS gives you the blocks needed to create a truly professional store.',
-    features: [
-      'Single branch POS',
-      'Inventory management',
-      'Customizable invoices',
-      'Transparent pricing structure',
-    ],
+blurb: 'For single shops getting organized.',
+features: [
+'Single branch POS',
+'Inventory management',
+'Customizable invoices',
+'Transparent pricing structure',
+],
     featured: false,
   },
   {
     name: 'Premium',
     monthly: 4950000,
     yearly: 45000000,
-    blurb:
-      'flowOS gives you the blocks needed to create a truly professional store.',
-    features: [
-      'Everything in Basic',
-      'Multi-branch support',
-      'Purchasing and suppliers',
-      'Expenses and reporting',
-      'Transparent pricing structure',
-    ],
+blurb: 'For growing businesses.',
+features: [
+'Everything in Basic',
+'Multi-branch support',
+'Purchasing and suppliers',
+'Expenses and reporting',
+'Transparent pricing structure',
+],
     featured: true,
   },
   {
     name: 'Enterprise',
     custom: true,
-    blurb:
-      'flowOS gives you the blocks needed to create a truly professional store.',
-    features: [
-      'Everything in Premium',
-      'Unlimited staff seats',
-      'Custom roles and approvals',
-      'Priority support',
-      'Transparent pricing structure',
-    ],
+blurb: 'For chains and franchises.',
+features: [
+'Everything in Premium',
+'Unlimited staff seats',
+'Custom roles and approvals',
+'Priority support',
+'Transparent pricing structure',
+],
     featured: false,
     ctaLabel: 'Contact Us',
     ctaHref: '#waitlist',
@@ -133,8 +136,8 @@ const FAQS = [
     a: 'flowOS is an offline-capable business operating system for Nigerian businesses — POS, inventory, sales, purchasing, invoicing, expenses and reporting in one place.',
   },
   {
-    q: 'How does flowOS help my business?',
-    a: 'It keeps selling even without internet: local writes first, then syncs to the cloud. You get stock truth, money accuracy in kobo, and reports per branch, cashier and day.',
+q: 'How does flowOS help my business?',
+a: 'Yes — flowOS saves sales on-device first and syncs later, so downtime never stops you. You get stock truth, money accuracy in kobo, and reports per branch, cashier and day.',
   },
   {
     q: 'Is my data secure on your platform?',
@@ -151,21 +154,21 @@ const FAQS = [
 ] as const;
 
 const ARTICLES = [
-  {
-    tag: 'Retail',
-    date: 'Nov 28, 2026',
-    title: 'Making this the variation of all passages of the majority',
-  },
-  {
-    tag: 'Growth',
-    date: 'Nov 20, 2026',
-    title: 'Cartolina Reaches its revenue goals faster with flowOS',
-  },
-  {
-    tag: 'Retail',
-    date: 'Nov 12, 2026',
-    title: 'Making this the variation of all passages of the majority',
-  },
+{
+tag: 'Retail',
+date: 'Nov 28, 2026',
+title: 'How to stop silent stock loss in a busy shop',
+},
+{
+tag: 'Growth',
+date: 'Nov 20, 2026',
+title: 'Closing cashier sales without stories that touch',
+},
+{
+tag: 'Retail',
+date: 'Nov 12, 2026',
+title: 'From one shop to three: when to add a branch',
+},
 ] as const;
 
 /**
@@ -386,16 +389,17 @@ export function LandingPage() {
         <div>
           <p className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-[11px] font-semibold text-sky-700">
             <Sparkles className="h-3.5 w-3.5" aria-hidden />
-            MODERN BUSINESS CLOUD
-          </p>
-          <h1 className="mt-4 text-4xl font-extrabold leading-tight sm:text-5xl">
-            Transforming businesses with technology.
-          </h1>
-          <p className="mt-4 max-w-md text-sm leading-relaxed text-neutral-500">
-            flowOS gives you the blocks needed to create a truly professional
-            business — POS, inventory, invoicing and reports that work even
-            offline.
-          </p>
+BUILT FOR NIGERIAN BUSINESS
+</p>
+<h1 className="mt-4 text-4xl font-extrabold leading-tight sm:text-5xl">
+Sell every day, with or without internet.
+</h1>
+<p className="mt-4 max-w-md text-sm leading-relaxed text-neutral-500">
+flowOS is your shop&apos;s operating system — POS, inventory,
+invoicing, and reports in one place. Sell through network
+downtime, sync when you&apos;re back, and know your stock and
+cash to the kobo.
+</p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <a
               href="/register"
@@ -408,8 +412,8 @@ export function LandingPage() {
               href="#solutions"
               className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-sm font-semibold text-neutral-800 hover:border-neutral-300"
             >
-              <Play className="h-4 w-4" aria-hidden />
-              Watch How We Help
+<Play className="h-4 w-4" aria-hidden />
+See How It Works
             </a>
           </div>
           <div className="mt-6 flex items-center gap-3">
@@ -423,11 +427,9 @@ export function LandingPage() {
                 </span>
               ))}
             </div>
-            <p className="text-xs text-neutral-500">
-              Join other top businesses and start
-              <br />
-              boosting your reputation today.
-            </p>
+<p className="text-xs text-neutral-500">
+Trusted by 500+ shops, pharmacies, and restaurants across Nigeria.
+</p>
           </div>
         </div>
         <DashboardMock />
@@ -437,7 +439,7 @@ export function LandingPage() {
       <section className="border-y border-neutral-100 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-4 py-5 sm:px-6">
           <p className="w-full text-center text-xs text-neutral-400 sm:w-auto sm:text-left">
-            Trusted by industry leaders
+            Trusted by businesses across Umuahia, Warri, Benin, PH
           </p>
           {TRUSTED_BY.map((b) => (
             <span
@@ -458,9 +460,9 @@ export function LandingPage() {
 
       {/* Features */}
       <section id="features" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-        <h2 className="mx-auto max-w-xl text-center text-2xl font-extrabold leading-snug sm:text-3xl">
-          Empowering your business every day with curated solutions
-        </h2>
+<h2 className="mx-auto max-w-xl text-center text-2xl font-extrabold leading-snug sm:text-3xl">
+Everything you need to run the whole shop
+</h2>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {FEATURE_CARDS.map((f) => (
             <article key={f.title} className={cn('rounded-3xl p-6', f.card)}>
@@ -490,17 +492,16 @@ export function LandingPage() {
             tint="bg-white text-orange-500"
           />
           <div>
-            <p className="inline-block rounded-full bg-lime-300 px-3 py-1 text-[11px] font-bold text-neutral-900">
-              FULLY OPTIMIZED
-            </p>
-            <h2 className="mt-3 text-2xl font-extrabold leading-snug sm:text-3xl">
-              Connecting businesses, empowering dreams
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-white/60">
-              flowOS gives you the blocks needed to create a truly professional
-              business with local-first POS, real-time sync, and reports you can
-              trust.
-            </p>
+<p className="inline-block rounded-full bg-lime-300 px-3 py-1 text-[11px] font-bold text-neutral-900">
+NEVER LOSE A SALE
+</p>
+<h2 className="mt-3 text-2xl font-extrabold leading-snug sm:text-3xl">
+Light out? Network down? Keep selling.
+</h2>
+<p className="mt-3 text-sm leading-relaxed text-white/60">
+Every sale saves on-device first, then syncs safely. No
+double-charges, no missing sales.
+</p>
             <ul className="mt-4 space-y-2 text-sm">
               {SOLUTION_POINTS_A.map((p) => (
                 <li key={p} className="flex items-center gap-2">
@@ -513,16 +514,16 @@ export function LandingPage() {
         </div>
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-14 sm:px-6 lg:grid-cols-2">
           <div className="order-2 lg:order-1">
-            <p className="inline-block rounded-full bg-orange-500 px-3 py-1 text-[11px] font-bold text-white">
-              FULLY OPTIMIZED
-            </p>
-            <h2 className="mt-3 text-2xl font-extrabold leading-snug sm:text-3xl">
-              Great overview of your{' '}
-              <span className="text-lime-300 underline decoration-lime-300/60 underline-offset-4">
-                entire sales funnel
-              </span>{' '}
-              &amp; leads
-            </h2>
+<p className="inline-block rounded-full bg-orange-500 px-3 py-1 text-[11px] font-bold text-white">
+KNOW YOUR NUMBERS
+</p>
+<h2 className="mt-3 text-2xl font-extrabold leading-snug sm:text-3xl">
+See your{' '}
+<span className="text-lime-300 underline decoration-lime-300/60 underline-offset-4">
+whole business
+</span>{' '}
+at a glance
+</h2>
             <ul className="mt-4 space-y-2 text-sm text-white/80">
               {SOLUTION_POINTS_B.map((p) => (
                 <li key={p} className="flex items-center gap-2">
@@ -564,13 +565,13 @@ export function LandingPage() {
 
       {/* Pricing */}
       <section id="pricing" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-        <h2 className="text-center text-2xl font-extrabold sm:text-3xl">
-          Choose a plan that works for you
-        </h2>
-        <p className="mt-2 text-center text-sm text-neutral-500">
-          flowOS gives you the blocks needed to create a truly professional
-          business.
-        </p>
+<h2 className="text-center text-2xl font-extrabold sm:text-3xl">
+Simple pricing in naira. No surprises.
+</h2>
+<p className="mt-2 text-center text-sm text-neutral-500">
+Start with one shop, scale to many branches. Every plan includes
+offline POS, cloud backup, and support.
+</p>
         <div
           className="mx-auto mt-5 flex w-fit items-center gap-1 rounded-full bg-neutral-100 p-1 text-sm font-medium"
           role="group"
@@ -693,35 +694,34 @@ export function LandingPage() {
             What our customers say about flowOS
           </h2>
           <figure className="mt-5 rounded-3xl border border-neutral-200 bg-white p-6">
-            <blockquote className="text-sm leading-relaxed text-neutral-600">
-              “Using flowOS, our team’s productivity soared. The intuitive
-              interface and powerful collaboration features streamlined our
-              workflow and won us back so much time every single day.”
-            </blockquote>
-            <figcaption className="mt-4 flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-900 text-xs font-bold text-white">
-                JW
-              </span>
-              <span>
-                <span className="block text-sm font-bold">Jenny Wilson</span>
-                <span className="block text-xs text-neutral-500">
-                  Retail Owner, Lagos
-                </span>
-              </span>
-            </figcaption>
+<blockquote className="text-sm leading-relaxed text-neutral-600">
+&ldquo;NEPA took light, network went with it &mdash; we kept
+selling. At close of day, cash balanced to the kobo. That has
+never happened before.&rdquo;
+</blockquote>
+<figcaption className="mt-4 flex items-center gap-3">
+<span className="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-900 text-xs font-bold text-white">
+AO
+</span>
+<span>
+<span className="block text-sm font-bold">Adaeze O.</span>
+<span className="block text-xs text-neutral-500">
+Boutique Owner, Umuahia
+</span>
+</span>
+</figcaption>
           </figure>
         </div>
       </section>
 
       {/* FAQ */}
       <section id="faq" className="mx-auto max-w-3xl px-4 pb-14 sm:px-6">
-        <h2 className="text-center text-2xl font-extrabold sm:text-3xl">
-          Frequently Asked Questions
-        </h2>
-        <p className="mt-2 text-center text-sm text-neutral-500">
-          flowOS gives you the blocks needed to create a truly professional
-          business.
-        </p>
+<h2 className="text-center text-2xl font-extrabold sm:text-3xl">
+Frequently Asked Questions
+</h2>
+<p className="mt-2 text-center text-sm text-neutral-500">
+Answers about offline sales, stock, pricing, and getting started.
+</p>
         <div className="mt-6 space-y-3">
           {FAQS.map((f, i) => {
             const open = openFaq === i;
@@ -759,12 +759,11 @@ export function LandingPage() {
       {/* News */}
       <section className="mx-auto max-w-6xl px-4 pb-14 sm:px-6">
         <h2 className="text-center text-2xl font-extrabold sm:text-3xl">
-          Latest News &amp; Articles
-        </h2>
-        <p className="mt-2 text-center text-sm text-neutral-500">
-          flowOS gives you the blocks needed to create a truly professional
-          business.
-        </p>
+Latest News &amp; Articles
+</h2>
+<p className="mt-2 text-center text-sm text-neutral-500">
+Shop tips on stock, cashier closing, and growing to more branches.
+</p>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {ARTICLES.map((a) => (
             <article
@@ -798,13 +797,13 @@ export function LandingPage() {
       <footer id="waitlist" className="bg-neutral-900 text-white">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
           <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
-            <h2 className="max-w-md text-2xl font-extrabold leading-snug">
-              Subscribe our{' '}
-              <span className="text-lime-300 underline decoration-lime-300/60 underline-offset-4">
-                newsletter
-              </span>{' '}
-              to get update information
-            </h2>
+<h2 className="max-w-md text-2xl font-extrabold leading-snug">
+Get shop tips and{' '}
+<span className="text-lime-300 underline decoration-lime-300/60 underline-offset-4">
+product updates
+</span>{' '}
+once a month
+</h2>
             <form
               className="flex w-full max-w-md items-center gap-2 rounded-full bg-white p-1.5"
               onSubmit={(e) => e.preventDefault()}
