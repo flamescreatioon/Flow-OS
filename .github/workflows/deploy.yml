@@ -1,0 +1,53 @@
+# flowOS production deploy (ADR 0042).
+#
+# Trigger: push to main (CI must be green — enforce via branch protection on
+# the CI workflow) or manual dispatch. SSH deploys as flowos-deploy with a
+# restricted key (see docs/deployment/vps.md), pulls main, rebuilds, and
+# migrates. Rollback: `git reset --hard <sha>` on the VPS, then re-run this
+# workflow manually.
+name: Deploy
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to VPS
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_SSH_PORT || 22 }}
+          script: |
+            set -euo pipefail
+            cd /opt/flowos
+            git fetch origin main
+            git reset --hard origin/main
+            # api/routes/*.php uses closures, so route:cache would refuse;
+            # config:cache only. --env-file feeds ${VAR} interpolation
+            # (service env_file alone does not).
+            docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+            docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T api php artisan migrate --force
+            docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T api php artisan config:cache
+            curl -fsS http://127.0.0.1/api/v1/health
+            curl -fsS -o /dev/null http://127.0.0.1/
+            docker compose --env-file .env.prod -f docker-compose.prod.yml ps
+
+      - name: Verify public endpoint
+        run: |
+          curl -fsS https://flowos.flamescreative.tech/api/v1/health
