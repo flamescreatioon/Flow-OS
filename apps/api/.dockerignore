@@ -1,0 +1,10 @@
+.env
+.env.*
+/node_modules
+/vendor
+/storage/logs/*
+/public/hot
+.phpunit.result.cache
+coverage/
+.idea/
+.vscode/
