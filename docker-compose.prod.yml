@@ -65,11 +65,13 @@ services:
     networks:
       - flowos-prod
 
-  worker:
-    build:
-      context: ./apps/api
-    restart: unless-stopped
-    command: ["php", "artisan", "queue:work", "redis", "--sleep=3", "--tries=3", "--max-time=3600"]
+worker:
+  build:
+    context: ./apps/api
+  restart: unless-stopped
+  command: ["php", "artisan", "queue:work", "redis", "--sleep=3", "--tries=3", "--max-time=3600"]
+  healthcheck:
+    disable: true
     env_file:
       - .env.prod
     environment:
