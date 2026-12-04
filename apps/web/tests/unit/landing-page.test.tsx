@@ -1,0 +1,103 @@
+import { render, screen, fireEvent, act } from '@testing-library/react';
+import { LandingPage, formatNgn } from '@/features/landing/landing-page';
+
+describe('LandingPage', () => {
+  it('renders the hero with primary calls to action', () => {
+    render(<LandingPage />);
+
+    expect(
+      screen.getByRole('heading', {
+        name: /transforming businesses with technology/i,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('link', { name: /get started now/i }).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: /sign in/i })).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('link', { name: /join waitlist/i })[0],
+    ).toHaveAttribute('href', '#waitlist');
+  });
+
+  it('renders the solution, pricing, FAQ and newsletter sections', () => {
+    render(<LandingPage />);
+
+    expect(
+      screen.getByRole('heading', {
+        name: /empowering your business/i,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /choose a plan/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /frequently asked questions/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /latest news/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /subscribe our/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('switches pricing between monthly and yearly billing', async () => {
+    render(<LandingPage />);
+
+    const yearly = screen.getByRole('button', { name: 'Yearly' });
+    await act(async () => {
+      fireEvent.click(yearly);
+    });
+
+    expect(yearly).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Monthly' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    // Premium plan: ₦49,500/mo monthly vs ₦450,000/yr yearly.
+    expect(screen.getByText(/₦450,000/)).toBeInTheDocument();
+    // Enterprise tier shows Custom pricing in both billing modes.
+    expect(screen.getByText('Custom')).toBeInTheDocument();
+  });
+
+  it('shows monthly pricing and Custom for the Enterprise tier', () => {
+    render(<LandingPage />);
+
+    // Basic plan monthly price.
+    expect(screen.getByText(/₦25,000/)).toBeInTheDocument();
+    // Enterprise tier shows Custom pricing instead of an amount.
+    expect(screen.getByText('Custom')).toBeInTheDocument();
+  });
+
+  it('expands and collapses FAQ answers', async () => {
+    render(<LandingPage />);
+
+    const question = screen.getByRole('button', {
+      name: /what is flowos\?/i,
+    });
+    expect(question).toHaveAttribute('aria-expanded', 'true');
+
+    await act(async () => {
+      fireEvent.click(question);
+    });
+    expect(question).toHaveAttribute('aria-expanded', 'false');
+
+    await act(async () => {
+      fireEvent.click(question);
+    });
+    expect(question).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(/reporting in one place/i)).toBeInTheDocument();
+  });
+});
+
+describe('formatNgn', () => {
+  it('formats minor units with thousands grouping', () => {
+    expect(formatNgn(2500000)).toBe('₦25,000');
+    expect(formatNgn(45000000)).toBe('₦450,000');
+  });
+
+  it('returns null for missing or non-finite input', () => {
+    expect(formatNgn(undefined)).toBeNull();
+    expect(formatNgn(NaN)).toBeNull();
+  });
+});
