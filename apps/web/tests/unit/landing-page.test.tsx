@@ -5,11 +5,11 @@ describe('LandingPage', () => {
   it('renders the hero with primary calls to action', () => {
     render(<LandingPage />);
 
-    expect(
-      screen.getByRole('heading', {
-        name: /transforming businesses with technology/i,
-      }),
-    ).toBeInTheDocument();
+expect(
+screen.getByRole('heading', {
+name: /sell every day, with or without internet/i,
+}),
+).toBeInTheDocument();
     expect(
       screen.getAllByRole('link', { name: /get started now/i }).length,
     ).toBeGreaterThan(0);
@@ -22,26 +22,44 @@ describe('LandingPage', () => {
   it('renders the solution, pricing, FAQ and newsletter sections', () => {
     render(<LandingPage />);
 
-    expect(
-      screen.getByRole('heading', {
-        name: /empowering your business/i,
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: /choose a plan/i }),
-    ).toBeInTheDocument();
+expect(
+screen.getByRole('heading', {
+name: /everything you need to run the whole shop/i,
+}),
+).toBeInTheDocument();
+expect(
+screen.getByRole('heading', { name: /simple pricing in naira/i }),
+).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: /frequently asked questions/i }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: /latest news/i }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: /subscribe our/i }),
-    ).toBeInTheDocument();
-  });
+expect(
+screen.getByRole('heading', { name: /get shop tips/i }),
+).toBeInTheDocument();
+});
 
-  it('switches pricing between monthly and yearly billing', async () => {
+it('renders the updated sector strip and feature copy', () => {
+render(<LandingPage />);
+
+expect(
+screen.getByText(/trusted by businesses across umuahia, warri, benin, ph/i),
+).toBeInTheDocument();
+expect(screen.getByText('Factories')).toBeInTheDocument();
+expect(
+screen.getByRole('heading', { name: /fast offline pos/i }),
+).toBeInTheDocument();
+expect(
+screen.getByRole('heading', { name: /money accurate to the kobo/i }),
+).toBeInTheDocument();
+expect(
+screen.getByRole('heading', { name: /keep selling/i }),
+).toBeInTheDocument();
+});
+
+it('switches pricing between monthly and yearly billing', async () => {
     render(<LandingPage />);
 
     const yearly = screen.getByRole('button', { name: 'Yearly' });
