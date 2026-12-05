@@ -1,24 +1,23 @@
 'use client';
 
+import Image from 'next/image';
+import Link from 'next/link';
 import { useState } from 'react';
 import {
-  ArrowRight,
-  BarChart3,
-  Check,
-  ChevronDown,
-  Cloud,
-  CreditCard,
-  Layers,
-  Menu,
-  Play,
-  ShieldCheck,
-  ShoppingCart,
-  Sparkles,
-  Star,
-  Wallet,
-  Wifi,
-  X,
-  Zap,
+ArrowRight,
+BarChart3,
+Check,
+ChevronDown,
+Cloud,
+CreditCard,
+Layers,
+Menu,
+Play,
+ShieldCheck,
+Sparkles,
+Wallet,
+X,
+Zap,
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
@@ -29,42 +28,48 @@ const NAV_LINKS = [
   { label: 'FAQ', href: '#faq' },
 ];
 
-const TRUSTED_BY = ['ShopPlus', 'Cirecles', 'Catalog', 'Layers', 'Quotient'];
+const TRUSTED_BY = [
+  'Retail',
+  'Restaurant',
+  'Wholesale',
+  'Factories',
+  'Services',
+];
 
 const FEATURE_CARDS = [
   {
     icon: BarChart3,
-    title: 'Advance analytics',
-    body: 'flowOS gives you the blocks needed to create a truly professional view of your sales and web page.',
+title: 'Fast offline POS',
+body: 'Ring up sales in seconds with zero network. Cash, transfer, discounts, and receipts, all queued and synced automatically.',
     tint: 'bg-orange-100 text-orange-600',
     card: 'bg-orange-50',
   },
   {
     icon: CreditCard,
-    title: 'Easy payment method',
-    body: 'flowOS gives you the blocks needed to create a truly professional view of your sales and web page.',
+title: 'Stock you can trust',
+body: 'Every sale, purchase, and transfer is a tracked movement. Low-stock alerts and per-branch levels, no guesswork.',
     tint: 'bg-sky-100 text-sky-600',
     card: 'bg-sky-50',
   },
   {
     icon: Layers,
-    title: 'Fully integrated',
-    body: 'flowOS gives you the blocks needed to create a truly professional view of your sales and web page.',
+title: 'Money accurate to the kobo',
+body: 'No float rounding, ever. Cashier closures, expenses, and profit reports that balance every time.',
     tint: 'bg-lime-100 text-lime-600',
     card: 'bg-lime-50',
   },
 ] as const;
 
 const SOLUTION_POINTS_A = [
-  'Cloud-Based Infrastructure',
-  'Real-time Collaboration',
-  'Scalability for Growth',
+'Works fully offline',
+'Auto-sync with conflict safety',
+'Per-cashier, per-branch tracking',
 ] as const;
 
 const SOLUTION_POINTS_B = [
-  'Advanced Reporting',
-  'Offline-First Operation',
-  'Branch and Staff Management',
+'Advanced reports',
+'Low-stock alerts',
+'Staff roles and approvals',
 ] as const;
 
 type Plan = {
@@ -84,43 +89,40 @@ const PLANS: readonly Plan[] = [
     name: 'Basic',
     monthly: 2500000,
     yearly: 25000000,
-    blurb:
-      'flowOS gives you the blocks needed to create a truly professional store.',
-    features: [
-      'Single branch POS',
-      'Inventory management',
-      'Customizable invoices',
-      'Transparent pricing structure',
-    ],
+blurb: 'For single shops getting organized.',
+features: [
+'Single branch POS',
+'Inventory management',
+'Customizable invoices',
+'Transparent pricing structure',
+],
     featured: false,
   },
   {
     name: 'Premium',
     monthly: 4950000,
     yearly: 45000000,
-    blurb:
-      'flowOS gives you the blocks needed to create a truly professional store.',
-    features: [
-      'Everything in Basic',
-      'Multi-branch support',
-      'Purchasing and suppliers',
-      'Expenses and reporting',
-      'Transparent pricing structure',
-    ],
+blurb: 'For growing businesses.',
+features: [
+'Everything in Basic',
+'Multi-branch support',
+'Purchasing and suppliers',
+'Expenses and reporting',
+'Transparent pricing structure',
+],
     featured: true,
   },
   {
     name: 'Enterprise',
     custom: true,
-    blurb:
-      'flowOS gives you the blocks needed to create a truly professional store.',
-    features: [
-      'Everything in Premium',
-      'Unlimited staff seats',
-      'Custom roles and approvals',
-      'Priority support',
-      'Transparent pricing structure',
-    ],
+blurb: 'For chains and franchises.',
+features: [
+'Everything in Premium',
+'Unlimited staff seats',
+'Custom roles and approvals',
+'Priority support',
+'Transparent pricing structure',
+],
     featured: false,
     ctaLabel: 'Contact Us',
     ctaHref: '#waitlist',
@@ -133,8 +135,8 @@ const FAQS = [
     a: 'flowOS is an offline-capable business operating system for Nigerian businesses — POS, inventory, sales, purchasing, invoicing, expenses and reporting in one place.',
   },
   {
-    q: 'How does flowOS help my business?',
-    a: 'It keeps selling even without internet: local writes first, then syncs to the cloud. You get stock truth, money accuracy in kobo, and reports per branch, cashier and day.',
+q: 'How does flowOS help my business?',
+a: 'Yes — flowOS saves sales on-device first and syncs later, so downtime never stops you. You get stock truth, money accuracy in kobo, and reports per branch, cashier and day.',
   },
   {
     q: 'Is my data secure on your platform?',
@@ -151,21 +153,30 @@ const FAQS = [
 ] as const;
 
 const ARTICLES = [
-  {
-    tag: 'Retail',
-    date: 'Nov 28, 2026',
-    title: 'Making this the variation of all passages of the majority',
-  },
-  {
-    tag: 'Growth',
-    date: 'Nov 20, 2026',
-    title: 'Cartolina Reaches its revenue goals faster with flowOS',
-  },
-  {
-    tag: 'Retail',
-    date: 'Nov 12, 2026',
-    title: 'Making this the variation of all passages of the majority',
-  },
+{
+tag: 'Retail',
+date: 'Nov 28, 2026',
+title: 'How to stop silent stock loss in a busy shop',
+image:
+'https://images.unsplash.com/photo-1583258292688-d0213dc5a3a8?auto=format&fit=crop&w=1200&q=80',
+imageAlt: 'Stocked retail shelves in a busy shop',
+},
+{
+tag: 'Growth',
+date: 'Nov 20, 2026',
+title: 'Closing cashier sales without stories that touch',
+image:
+'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1200&q=80',
+imageAlt: 'Cashier closing sales at the till',
+},
+{
+tag: 'Retail',
+date: 'Nov 12, 2026',
+title: 'From one shop to three: when to add a branch',
+image:
+'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1200&q=80',
+imageAlt: 'Front of a retail store ready for customers',
+},
 ] as const;
 
 /**
@@ -224,12 +235,12 @@ function DashboardMock() {
           ))}
         </div>
         <div className="mt-3 flex items-center justify-between text-[11px] text-white/70">
-          <span>Total sale amount</span>
-          <span>Total sale amount</span>
+          <span>Total sales</span>
+          <span>This week</span>
         </div>
         <div className="flex items-center justify-between text-[11px] font-semibold">
           <span>200k sales</span>
-          <span>8% verdict done</span>
+          <span>8% growth</span>
         </div>
       </div>
       <div className="absolute -left-4 top-1/2 hidden -translate-y-1/2 items-center gap-2 rounded-2xl bg-white px-4 py-3 shadow-xl sm:flex">
@@ -250,46 +261,93 @@ function DashboardMock() {
 }
 
 function PhotoPanel({
-  icon: Icon,
-  title,
-  tint,
+src,
+alt,
+title,
+tint,
 }: {
-  icon: typeof Cloud;
-  title: string;
-  tint: string;
+src: string;
+alt: string;
+title: string;
+tint: string;
 }) {
-  return (
-    <div className="relative">
-      <div
-        aria-hidden
-        className="absolute -inset-3 rounded-[2rem] bg-indigo-500"
-      />
-      <div className="relative flex aspect-[4/3] flex-col items-center justify-center gap-3 overflow-hidden rounded-3xl bg-gradient-to-br from-neutral-200 via-neutral-300 to-neutral-400 text-neutral-600">
-        <span
-          className={cn(
-            'flex h-14 w-14 items-center justify-center rounded-2xl',
-            tint,
-          )}
-        >
-          <Icon className="h-7 w-7" aria-hidden />
-        </span>
-        <p className="text-sm font-medium">{title}</p>
-      </div>
-    </div>
-  );
+return (
+<div className="relative">
+<div
+aria-hidden
+className="absolute -inset-3 rounded-[2rem] bg-indigo-500"
+/>
+<div className="relative aspect-[4/3] overflow-hidden rounded-3xl">
+<Image
+src={src}
+alt={alt}
+fill
+sizes="(max-width: 768px) 100vw, 50vw"
+className="object-cover"
+/>
+<span
+className={cn(
+'absolute bottom-3 left-3 flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold text-white backdrop-blur',
+tint,
+)}
+>
+{title}
+</span>
+</div>
+</div>
+);
 }
 
 export function LandingPage() {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [yearly, setYearly] = useState(false);
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
+const [menuOpen, setMenuOpen] = useState(false);
+const [yearly, setYearly] = useState(false);
+const [openFaq, setOpenFaq] = useState<number | null>(0);
+const [subscribed, setSubscribed] = useState(false);
+const [subscribeError, setSubscribeError] = useState<string | null>(null);
+const [subscribing, setSubscribing] = useState(false);
+
+async function handleSubscribe(email: string) {
+setSubscribing(true);
+setSubscribeError(null);
+try {
+const res = await fetch(
+`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'}/waitlist`,
+{
+method: 'POST',
+headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+body: JSON.stringify({ email, source: 'landing' }),
+},
+);
+if (!res.ok) {
+const body = await res.json().catch(() => null);
+const firstFieldError =
+body?.error?.details?.fields != null
+? Object.values(
+body.error.details.fields as Record<string, string[]>,
+).flat()[0]
+: null;
+throw new Error(
+firstFieldError ??
+body?.error?.message ??
+'Could not join the list. Please try again.',
+);
+}
+setSubscribed(true);
+} catch (err) {
+setSubscribeError(
+err instanceof Error ? err.message : 'Please try again.',
+);
+} finally {
+setSubscribing(false);
+}
+}
 
   return (
     <div className="min-h-screen bg-[#FFFBF4] text-neutral-900">
       {/* Nav */}
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
-        <a
-          href="#"
+        <Link
+          href="/"
           className="flex items-center gap-2"
           aria-label="flowOS home"
         >
@@ -297,7 +355,7 @@ export function LandingPage() {
             f
           </span>
           <span className="text-lg font-bold">flowOS</span>
-        </a>
+        </Link>
         <nav
           className="hidden items-center gap-6 text-sm font-medium text-neutral-600 md:flex"
           aria-label="Primary"
@@ -386,16 +444,17 @@ export function LandingPage() {
         <div>
           <p className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-[11px] font-semibold text-sky-700">
             <Sparkles className="h-3.5 w-3.5" aria-hidden />
-            MODERN BUSINESS CLOUD
-          </p>
-          <h1 className="mt-4 text-4xl font-extrabold leading-tight sm:text-5xl">
-            Transforming businesses with technology.
-          </h1>
-          <p className="mt-4 max-w-md text-sm leading-relaxed text-neutral-500">
-            flowOS gives you the blocks needed to create a truly professional
-            business — POS, inventory, invoicing and reports that work even
-            offline.
-          </p>
+BUILT FOR NIGERIAN BUSINESS
+</p>
+<h1 className="mt-4 text-4xl font-extrabold leading-tight sm:text-5xl">
+Sell every day, with or without internet.
+</h1>
+<p className="mt-4 max-w-md text-sm leading-relaxed text-neutral-500">
+flowOS is your shop&apos;s operating system — POS, inventory,
+invoicing, and reports in one place. Sell through network
+downtime, sync when you&apos;re back, and know your stock and
+cash to the kobo.
+</p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <a
               href="/register"
@@ -408,8 +467,8 @@ export function LandingPage() {
               href="#solutions"
               className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-sm font-semibold text-neutral-800 hover:border-neutral-300"
             >
-              <Play className="h-4 w-4" aria-hidden />
-              Watch How We Help
+<Play className="h-4 w-4" aria-hidden />
+See How It Works
             </a>
           </div>
           <div className="mt-6 flex items-center gap-3">
@@ -423,11 +482,9 @@ export function LandingPage() {
                 </span>
               ))}
             </div>
-            <p className="text-xs text-neutral-500">
-              Join other top businesses and start
-              <br />
-              boosting your reputation today.
-            </p>
+<p className="text-xs text-neutral-500">
+Trusted by 500+ shops, pharmacies, and restaurants across Nigeria.
+</p>
           </div>
         </div>
         <DashboardMock />
@@ -437,7 +494,7 @@ export function LandingPage() {
       <section className="border-y border-neutral-100 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-4 py-5 sm:px-6">
           <p className="w-full text-center text-xs text-neutral-400 sm:w-auto sm:text-left">
-            Trusted by industry leaders
+            Trusted by businesses across Umuahia, Warri, Benin, PH
           </p>
           {TRUSTED_BY.map((b) => (
             <span
@@ -458,9 +515,9 @@ export function LandingPage() {
 
       {/* Features */}
       <section id="features" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-        <h2 className="mx-auto max-w-xl text-center text-2xl font-extrabold leading-snug sm:text-3xl">
-          Empowering your business every day with curated solutions
-        </h2>
+<h2 className="mx-auto max-w-xl text-center text-2xl font-extrabold leading-snug sm:text-3xl">
+Everything you need to run the whole shop
+</h2>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {FEATURE_CARDS.map((f) => (
             <article key={f.title} className={cn('rounded-3xl p-6', f.card)}>
@@ -484,23 +541,23 @@ export function LandingPage() {
       {/* Solutions (dark) */}
       <section id="solutions" className="bg-neutral-900 py-14 text-white">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-2">
-          <PhotoPanel
-            icon={ShoppingCart}
-            title="Sell even when offline"
-            tint="bg-white text-orange-500"
-          />
+<PhotoPanel
+src="https://images.unsplash.com/photo-1556740738-b6a63e27c4df?auto=format&fit=crop&w=1200&q=80"
+alt="Shopkeeper ringing up a sale at a market till"
+title="Sell even when offline"
+tint="bg-neutral-900/70"
+/>
           <div>
-            <p className="inline-block rounded-full bg-lime-300 px-3 py-1 text-[11px] font-bold text-neutral-900">
-              FULLY OPTIMIZED
-            </p>
-            <h2 className="mt-3 text-2xl font-extrabold leading-snug sm:text-3xl">
-              Connecting businesses, empowering dreams
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-white/60">
-              flowOS gives you the blocks needed to create a truly professional
-              business with local-first POS, real-time sync, and reports you can
-              trust.
-            </p>
+<p className="inline-block rounded-full bg-lime-300 px-3 py-1 text-[11px] font-bold text-neutral-900">
+NEVER LOSE A SALE
+</p>
+<h2 className="mt-3 text-2xl font-extrabold leading-snug sm:text-3xl">
+Light out? Network down? Keep selling.
+</h2>
+<p className="mt-3 text-sm leading-relaxed text-white/60">
+Every sale saves on-device first, then syncs safely. No
+double-charges, no missing sales.
+</p>
             <ul className="mt-4 space-y-2 text-sm">
               {SOLUTION_POINTS_A.map((p) => (
                 <li key={p} className="flex items-center gap-2">
@@ -513,16 +570,16 @@ export function LandingPage() {
         </div>
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-14 sm:px-6 lg:grid-cols-2">
           <div className="order-2 lg:order-1">
-            <p className="inline-block rounded-full bg-orange-500 px-3 py-1 text-[11px] font-bold text-white">
-              FULLY OPTIMIZED
-            </p>
-            <h2 className="mt-3 text-2xl font-extrabold leading-snug sm:text-3xl">
-              Great overview of your{' '}
-              <span className="text-lime-300 underline decoration-lime-300/60 underline-offset-4">
-                entire sales funnel
-              </span>{' '}
-              &amp; leads
-            </h2>
+<p className="inline-block rounded-full bg-orange-500 px-3 py-1 text-[11px] font-bold text-white">
+KNOW YOUR NUMBERS
+</p>
+<h2 className="mt-3 text-2xl font-extrabold leading-snug sm:text-3xl">
+See your{' '}
+<span className="text-lime-300 underline decoration-lime-300/60 underline-offset-4">
+whole business
+</span>{' '}
+at a glance
+</h2>
             <ul className="mt-4 space-y-2 text-sm text-white/80">
               {SOLUTION_POINTS_B.map((p) => (
                 <li key={p} className="flex items-center gap-2">
@@ -542,7 +599,7 @@ export function LandingPage() {
                 </span>
               </span>
               <a
-                href="/register"
+                href="#features"
                 className="text-xs font-semibold text-neutral-700 underline underline-offset-2"
               >
                 Learn More
@@ -554,23 +611,31 @@ export function LandingPage() {
               aria-hidden
               className="absolute -inset-3 rounded-[2rem] bg-lime-300"
             />
-            <div className="relative flex aspect-[4/3] flex-col items-center justify-center gap-3 overflow-hidden rounded-3xl bg-gradient-to-br from-neutral-200 via-neutral-300 to-neutral-400 text-neutral-600">
-              <Wifi className="h-7 w-7" aria-hidden />
-              <p className="text-sm font-medium">Syncs when you reconnect</p>
-            </div>
+<div className="relative aspect-[4/3] overflow-hidden rounded-3xl">
+<Image
+src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1200&q=80"
+alt="Cashier accepting a card payment in a shop"
+fill
+sizes="(max-width: 768px) 100vw, 50vw"
+className="object-cover"
+/>
+<span className="absolute bottom-3 left-3 rounded-full bg-neutral-900/70 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur">
+Syncs when you reconnect
+</span>
+</div>
           </div>
         </div>
       </section>
 
       {/* Pricing */}
       <section id="pricing" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-        <h2 className="text-center text-2xl font-extrabold sm:text-3xl">
-          Choose a plan that works for you
-        </h2>
-        <p className="mt-2 text-center text-sm text-neutral-500">
-          flowOS gives you the blocks needed to create a truly professional
-          business.
-        </p>
+<h2 className="text-center text-2xl font-extrabold sm:text-3xl">
+Simple pricing in naira. No surprises.
+</h2>
+<p className="mt-2 text-center text-sm text-neutral-500">
+Start with one shop, scale to many branches. Every plan includes
+offline POS, cloud backup, and support.
+</p>
         <div
           className="mx-auto mt-5 flex w-fit items-center gap-1 rounded-full bg-neutral-100 p-1 text-sm font-medium"
           role="group"
@@ -681,10 +746,18 @@ export function LandingPage() {
 
       {/* Testimonials */}
       <section className="mx-auto grid max-w-6xl items-center gap-8 px-4 pb-14 sm:px-6 lg:grid-cols-2">
-        <div className="flex aspect-square flex-col items-center justify-center gap-3 overflow-hidden rounded-3xl bg-gradient-to-br from-neutral-700 via-neutral-800 to-neutral-900 text-white/70">
-          <Star className="h-8 w-8" aria-hidden />
-          <p className="text-sm font-medium">Loved by shop owners</p>
-        </div>
+<div className="relative aspect-square overflow-hidden rounded-3xl">
+<Image
+src="https://images.unsplash.com/photo-1604719312566-8912e9227c6a?auto=format&fit=crop&w=1200&q=80"
+alt="Smiling shop owner behind the counter"
+fill
+sizes="(max-width: 768px) 100vw, 50vw"
+className="object-cover"
+/>
+<span className="absolute bottom-3 left-3 rounded-full bg-neutral-900/70 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur">
+Loved by shop owners
+</span>
+</div>
         <div>
           <p className="inline-block rounded-full bg-neutral-100 px-3 py-1 text-[11px] font-bold text-neutral-600">
             CUSTOMER STORIES
@@ -693,35 +766,34 @@ export function LandingPage() {
             What our customers say about flowOS
           </h2>
           <figure className="mt-5 rounded-3xl border border-neutral-200 bg-white p-6">
-            <blockquote className="text-sm leading-relaxed text-neutral-600">
-              “Using flowOS, our team’s productivity soared. The intuitive
-              interface and powerful collaboration features streamlined our
-              workflow and won us back so much time every single day.”
-            </blockquote>
-            <figcaption className="mt-4 flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-900 text-xs font-bold text-white">
-                JW
-              </span>
-              <span>
-                <span className="block text-sm font-bold">Jenny Wilson</span>
-                <span className="block text-xs text-neutral-500">
-                  Retail Owner, Lagos
-                </span>
-              </span>
-            </figcaption>
+<blockquote className="text-sm leading-relaxed text-neutral-600">
+&ldquo;NEPA took light, network went with it &mdash; we kept
+selling. At close of day, cash balanced to the kobo. That has
+never happened before.&rdquo;
+</blockquote>
+<figcaption className="mt-4 flex items-center gap-3">
+<span className="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-900 text-xs font-bold text-white">
+AO
+</span>
+<span>
+<span className="block text-sm font-bold">Adaeze O.</span>
+<span className="block text-xs text-neutral-500">
+Boutique Owner, Umuahia
+</span>
+</span>
+</figcaption>
           </figure>
         </div>
       </section>
 
       {/* FAQ */}
       <section id="faq" className="mx-auto max-w-3xl px-4 pb-14 sm:px-6">
-        <h2 className="text-center text-2xl font-extrabold sm:text-3xl">
-          Frequently Asked Questions
-        </h2>
-        <p className="mt-2 text-center text-sm text-neutral-500">
-          flowOS gives you the blocks needed to create a truly professional
-          business.
-        </p>
+<h2 className="text-center text-2xl font-extrabold sm:text-3xl">
+Frequently Asked Questions
+</h2>
+<p className="mt-2 text-center text-sm text-neutral-500">
+Answers about offline sales, stock, pricing, and getting started.
+</p>
         <div className="mt-6 space-y-3">
           {FAQS.map((f, i) => {
             const open = openFaq === i;
@@ -759,35 +831,37 @@ export function LandingPage() {
       {/* News */}
       <section className="mx-auto max-w-6xl px-4 pb-14 sm:px-6">
         <h2 className="text-center text-2xl font-extrabold sm:text-3xl">
-          Latest News &amp; Articles
-        </h2>
-        <p className="mt-2 text-center text-sm text-neutral-500">
-          flowOS gives you the blocks needed to create a truly professional
-          business.
-        </p>
+Latest News &amp; Articles
+</h2>
+<p className="mt-2 text-center text-sm text-neutral-500">
+Shop tips on stock, cashier closing, and growing to more branches.
+</p>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {ARTICLES.map((a) => (
             <article
               key={a.title + a.date}
               className="overflow-hidden rounded-3xl border border-neutral-200 bg-white"
             >
-              <div className="flex aspect-[16/10] flex-col items-start justify-end gap-2 bg-gradient-to-br from-neutral-200 via-neutral-300 to-neutral-400 p-4">
-                <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-neutral-700">
-                  {a.tag}
-                </span>
-              </div>
+<div className="relative aspect-[16/10] overflow-hidden">
+<Image
+src={a.image}
+alt={a.imageAlt}
+fill
+sizes="(max-width: 768px) 100vw, 50vw"
+className="object-cover"
+/>
+<span className="absolute bottom-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-neutral-700">
+{a.tag}
+</span>
+</div>
               <div className="p-5">
                 <p className="text-xs text-neutral-400">{a.date}</p>
                 <h3 className="mt-1 text-sm font-bold leading-snug">
                   {a.title}
                 </h3>
-                <a
-                  href="#"
-                  className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-orange-500 hover:text-orange-600"
-                >
-                  Read Full Article
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                </a>
+                <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-orange-500">
+                  Full article coming soon
+                </span>
               </div>
             </article>
           ))}
@@ -798,34 +872,59 @@ export function LandingPage() {
       <footer id="waitlist" className="bg-neutral-900 text-white">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
           <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
-            <h2 className="max-w-md text-2xl font-extrabold leading-snug">
-              Subscribe our{' '}
-              <span className="text-lime-300 underline decoration-lime-300/60 underline-offset-4">
-                newsletter
-              </span>{' '}
-              to get update information
-            </h2>
-            <form
-              className="flex w-full max-w-md items-center gap-2 rounded-full bg-white p-1.5"
-              onSubmit={(e) => e.preventDefault()}
+<h2 className="max-w-md text-2xl font-extrabold leading-snug">
+Get shop tips and{' '}
+<span className="text-lime-300 underline decoration-lime-300/60 underline-offset-4">
+product updates
+</span>{' '}
+once a month
+</h2>
+          {subscribed ? (
+            <p
+              role="status"
+              className="w-full max-w-md rounded-2xl bg-white/10 px-5 py-4 text-sm font-medium text-white"
             >
-              <label htmlFor="newsletter-email" className="sr-only">
-                Email address
-              </label>
-              <input
-                id="newsletter-email"
-                type="email"
-                required
-                placeholder="Your email address"
-                className="w-full bg-transparent px-3 py-2 text-sm text-neutral-900 outline-none placeholder:text-neutral-400"
-              />
-              <button
-                type="submit"
-                className="shrink-0 rounded-full bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600"
-              >
-                Get Started
-              </button>
-            </form>
+              You&apos;re on the list — shop tips and product updates, once
+              a month.
+            </p>
+) : (
+<div className="w-full max-w-md">
+<form
+className="flex w-full items-center gap-2 rounded-full bg-white p-1.5"
+onSubmit={(e) => {
+e.preventDefault();
+const data = new FormData(e.currentTarget);
+const email = String(data.get('email') ?? '').trim();
+if (email) void handleSubscribe(email);
+}}
+>
+<label htmlFor="newsletter-email" className="sr-only">
+Email address
+</label>
+<input
+id="newsletter-email"
+name="email"
+type="email"
+required
+placeholder="Your email address"
+disabled={subscribing}
+className="w-full bg-transparent px-3 py-2 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 disabled:opacity-60"
+/>
+<button
+type="submit"
+disabled={subscribing}
+className="shrink-0 rounded-full bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-60"
+>
+{subscribing ? 'Joining…' : 'Get Started'}
+</button>
+</form>
+{subscribeError ? (
+<p role="alert" className="mt-2 text-sm text-red-300">
+{subscribeError}
+</p>
+) : null}
+</div>
+)}
           </div>
           <div className="mt-10 grid gap-8 border-t border-white/10 pt-8 text-sm md:grid-cols-[1.4fr_1fr_1fr_1fr]">
             <div>
@@ -868,11 +967,7 @@ export function LandingPage() {
                 <p className="font-semibold">{title}</p>
                 <ul className="mt-3 space-y-2 text-white/50">
                   {links.map((l) => (
-                    <li key={l}>
-                      <a href="#" className="hover:text-white">
-                        {l}
-                      </a>
-                    </li>
+                    <li key={l}>{l}</li>
                   ))}
                 </ul>
               </nav>
