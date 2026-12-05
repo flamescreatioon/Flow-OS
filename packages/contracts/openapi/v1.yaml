@@ -68,6 +68,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/HealthResponse'
 
+  /waitlist:
+    post:
+      summary: Join the public newsletter waitlist
+      operationId: joinWaitlist
+      tags:
+        - System
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinWaitlistRequest'
+      responses:
+        '201':
+          description: Subscribed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinWaitlistResponse'
+        '200':
+          description: Already subscribed (idempotent resubscribe)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinWaitlistResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
   /organizations:
     get:
       summary: List organizations available through active membership
@@ -1692,6 +1722,36 @@ components:
         service:
           type: string
           example: flowos-api
+
+    JoinWaitlistRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          example: ada@example.ng
+        source:
+          type: string
+          maxLength: 50
+          default: landing
+          example: landing
+
+    JoinWaitlistResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            id:
+              $ref: '#/components/schemas/UUID'
+            email:
+              type: string
+              format: email
+            subscribed:
+              type: boolean
+              example: true
 
     Organization:
       type: object

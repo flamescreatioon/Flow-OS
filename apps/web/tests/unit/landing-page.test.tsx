@@ -87,19 +87,60 @@ it('switches pricing between monthly and yearly billing', async () => {
     expect(screen.getByText('Custom')).toBeInTheDocument();
   });
 
-  it('confirms newsletter signup instead of silently swallowing it', async () => {
- render(<LandingPage />);
+ it('submits newsletter signup to the waitlist endpoint', async () => {
+const fetchMock = jest.fn().mockResolvedValue({
+ok: true,
+json: () => Promise.resolve({ data: { subscribed: true } }),
+});
+global.fetch = fetchMock as unknown as typeof fetch;
+try {
+render(<LandingPage />);
 
- const email = screen.getByLabelText(/email address/i);
- await act(async () => {
- fireEvent.change(email, { target: { value: 'ada@example.ng' } });
- fireEvent.click(screen.getByRole('button', { name: /get started/i }));
- });
+const email = screen.getByLabelText(/email address/i);
+await act(async () => {
+fireEvent.change(email, { target: { value: 'ada@example.ng' } });
+fireEvent.click(screen.getByRole('button', { name: /get started/i }));
+});
 
- expect(
- screen.getByRole('status'),
- ).toHaveTextContent(/you're on the list/i);
- });
+expect(fetchMock).toHaveBeenCalledWith(
+expect.stringContaining('/waitlist'),
+expect.objectContaining({ method: 'POST' }),
+);
+expect(
+await screen.findByRole('status'),
+).toHaveTextContent(/you're on the list/i);
+} finally {
+jest.restoreAllMocks();
+delete (global as { fetch?: unknown }).fetch;
+}
+});
+
+it('shows an error when the waitlist endpoint rejects', async () => {
+const fetchMock = jest.fn().mockResolvedValue({
+ok: false,
+json: () =>
+Promise.resolve({
+error: { message: 'That email does not look right.' },
+}),
+});
+global.fetch = fetchMock as unknown as typeof fetch;
+try {
+render(<LandingPage />);
+
+const email = screen.getByLabelText(/email address/i);
+await act(async () => {
+fireEvent.change(email, { target: { value: 'ada@example.ng' } });
+fireEvent.click(screen.getByRole('button', { name: /get started/i }));
+});
+
+expect(
+await screen.findByRole('alert'),
+).toHaveTextContent(/does not look right/i);
+} finally {
+jest.restoreAllMocks();
+delete (global as { fetch?: unknown }).fetch;
+}
+});
 
  it('expands and collapses FAQ answers', async () => {
     render(<LandingPage />);

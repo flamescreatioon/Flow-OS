@@ -299,10 +299,48 @@ tint,
 }
 
 export function LandingPage() {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [yearly, setYearly] = useState(false);
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [subscribed, setSubscribed] = useState(false);
+const [menuOpen, setMenuOpen] = useState(false);
+const [yearly, setYearly] = useState(false);
+const [openFaq, setOpenFaq] = useState<number | null>(0);
+const [subscribed, setSubscribed] = useState(false);
+const [subscribeError, setSubscribeError] = useState<string | null>(null);
+const [subscribing, setSubscribing] = useState(false);
+
+async function handleSubscribe(email: string) {
+setSubscribing(true);
+setSubscribeError(null);
+try {
+const res = await fetch(
+`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'}/waitlist`,
+{
+method: 'POST',
+headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+body: JSON.stringify({ email, source: 'landing' }),
+},
+);
+if (!res.ok) {
+const body = await res.json().catch(() => null);
+const firstFieldError =
+body?.error?.details?.fields != null
+? Object.values(
+body.error.details.fields as Record<string, string[]>,
+).flat()[0]
+: null;
+throw new Error(
+firstFieldError ??
+body?.error?.message ??
+'Could not join the list. Please try again.',
+);
+}
+setSubscribed(true);
+} catch (err) {
+setSubscribeError(
+err instanceof Error ? err.message : 'Please try again.',
+);
+} finally {
+setSubscribing(false);
+}
+}
 
   return (
     <div className="min-h-screen bg-[#FFFBF4] text-neutral-900">
@@ -849,32 +887,44 @@ once a month
               You&apos;re on the list — shop tips and product updates, once
               a month.
             </p>
-          ) : (
-            <form
-              className="flex w-full max-w-md items-center gap-2 rounded-full bg-white p-1.5"
-              onSubmit={(e) => {
-                e.preventDefault();
-                setSubscribed(true);
-              }}
-            >
-              <label htmlFor="newsletter-email" className="sr-only">
-                Email address
-              </label>
-              <input
-                id="newsletter-email"
-                type="email"
-                required
-                placeholder="Your email address"
-                className="w-full bg-transparent px-3 py-2 text-sm text-neutral-900 outline-none placeholder:text-neutral-400"
-              />
-              <button
-                type="submit"
-                className="shrink-0 rounded-full bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600"
-              >
-                Get Started
-              </button>
-            </form>
-          )}
+) : (
+<div className="w-full max-w-md">
+<form
+className="flex w-full items-center gap-2 rounded-full bg-white p-1.5"
+onSubmit={(e) => {
+e.preventDefault();
+const data = new FormData(e.currentTarget);
+const email = String(data.get('email') ?? '').trim();
+if (email) void handleSubscribe(email);
+}}
+>
+<label htmlFor="newsletter-email" className="sr-only">
+Email address
+</label>
+<input
+id="newsletter-email"
+name="email"
+type="email"
+required
+placeholder="Your email address"
+disabled={subscribing}
+className="w-full bg-transparent px-3 py-2 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 disabled:opacity-60"
+/>
+<button
+type="submit"
+disabled={subscribing}
+className="shrink-0 rounded-full bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-60"
+>
+{subscribing ? 'Joining…' : 'Get Started'}
+</button>
+</form>
+{subscribeError ? (
+<p role="alert" className="mt-2 text-sm text-red-300">
+{subscribeError}
+</p>
+) : null}
+</div>
+)}
           </div>
           <div className="mt-10 grid gap-8 border-t border-white/10 pt-8 text-sm md:grid-cols-[1.4fr_1fr_1fr_1fr]">
             <div>
