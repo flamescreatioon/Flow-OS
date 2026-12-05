@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\StockController;
 use App\Http\Controllers\Api\V1\SupplierController;
 use App\Http\Controllers\Api\V1\TaxSettingsController;
+use App\Http\Controllers\Api\V1\WaitlistController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -44,6 +45,10 @@ Route::prefix('v1')->group(function () {
     // The multi-factor challenge is redeemed for the credential it was issued
     // for, so it is exchanged outside the authenticated group.
     Route::post('/auth/mfa/verify', [MfaController::class, 'verify'])->middleware('throttle:mfa-verify');
+
+    // Public landing-page newsletter signup. No auth, no tenant scope.
+    // Throttled as a public write endpoint; idempotent on email.
+    Route::post('/waitlist', [WaitlistController::class, 'store'])->middleware('throttle:6,1');
 
     Route::middleware(['auth:sanctum', 'active-user', 'throttle:api-standard'])->group(function () {
         Route::get('/auth/me', CurrentUserController::class);
