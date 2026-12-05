@@ -87,7 +87,21 @@ it('switches pricing between monthly and yearly billing', async () => {
     expect(screen.getByText('Custom')).toBeInTheDocument();
   });
 
-  it('expands and collapses FAQ answers', async () => {
+  it('confirms newsletter signup instead of silently swallowing it', async () => {
+ render(<LandingPage />);
+
+ const email = screen.getByLabelText(/email address/i);
+ await act(async () => {
+ fireEvent.change(email, { target: { value: 'ada@example.ng' } });
+ fireEvent.click(screen.getByRole('button', { name: /get started/i }));
+ });
+
+ expect(
+ screen.getByRole('status'),
+ ).toHaveTextContent(/you're on the list/i);
+ });
+
+ it('expands and collapses FAQ answers', async () => {
     render(<LandingPage />);
 
     const question = screen.getByRole('button', {
