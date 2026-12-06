@@ -54,6 +54,9 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('mfa-enrollment', fn (Request $request) => Limit::perMinute(10)->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))->response(function (Request $request) {
             return response()->json(['error' => ['code' => 'RATE_LIMITED', 'message' => 'Too many requests.']], 429);
         }));
+        RateLimiter::for('auth-otp-verify', fn (Request $request) => Limit::perMinute(10)->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))->response(function (Request $request) {
+            return response()->json(['error' => ['code' => 'RATE_LIMITED', 'message' => 'Too many requests.']], 429);
+        }));
 
         $this->routes(function () {
             Route::middleware('api')
