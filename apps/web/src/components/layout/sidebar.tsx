@@ -14,6 +14,7 @@ import {
   PanelLeftOpen,
   ReceiptText,
   Settings,
+  ShieldCheck,
   ShoppingCart,
   Truck,
   Wallet,
@@ -160,6 +161,14 @@ function SidebarContent({ collapsed, onNavigate }: SidebarContentProps) {
               onNavigate={onNavigate}
             />
           ))}
+          {user?.platform_role && (
+            <SidebarLink
+              item={{ label: 'Platform admin', href: '/admin', icon: ShieldCheck }}
+              active={pathname === '/admin' || pathname.startsWith('/admin/')}
+              collapsed={collapsed}
+              onNavigate={onNavigate}
+            />
+          )}
         </div>
         <div className="space-y-1">
           {!collapsed && (

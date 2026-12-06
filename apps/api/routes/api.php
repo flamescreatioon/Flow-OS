@@ -20,6 +20,13 @@ use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\MembershipController;
 use App\Http\Controllers\Api\V1\OrganizationController;
+use App\Http\Controllers\Api\V1\Platform\AuditEventController as PlatformAuditEventController;
+use App\Http\Controllers\Api\V1\Platform\OrganizationController as PlatformOrganizationController;
+use App\Http\Controllers\Api\V1\Platform\OverviewController as PlatformOverviewController;
+use App\Http\Controllers\Api\V1\Platform\PlatformAdminController;
+use App\Http\Controllers\Api\V1\Platform\SettingsController as PlatformSettingsController;
+use App\Http\Controllers\Api\V1\Platform\UserController as PlatformUserController;
+use App\Http\Controllers\Api\V1\Platform\WaitlistController as PlatformWaitlistController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\StockController;
@@ -185,6 +192,38 @@ Route::prefix('v1')->group(function () {
             });
         });
 
+    });
+
+    // Platform back office (ADR 0043). Platform authority is separate from
+    // organization membership: this group never establishes tenant context and
+    // never relaxes a tenant query. `platform` admits active grants only.
+    Route::prefix('platform')->middleware(['auth:sanctum', 'active-user', 'platform'])->group(function () {
+        Route::get('/overview', [PlatformOverviewController::class, 'show']);
+
+        Route::get('/organizations', [PlatformOrganizationController::class, 'index']);
+        Route::get('/organizations/{organization}', [PlatformOrganizationController::class, 'show']);
+        Route::post('/organizations/{organization}/suspend', [PlatformOrganizationController::class, 'suspend']);
+        Route::post('/organizations/{organization}/activate', [PlatformOrganizationController::class, 'activate']);
+        Route::post('/organizations/{organization}/close', [PlatformOrganizationController::class, 'close']);
+
+        Route::get('/users', [PlatformUserController::class, 'index']);
+        Route::get('/users/{user}', [PlatformUserController::class, 'show']);
+        Route::post('/users/{user}/suspend', [PlatformUserController::class, 'suspend']);
+        Route::post('/users/{user}/activate', [PlatformUserController::class, 'activate']);
+        Route::post('/users/{user}/disable', [PlatformUserController::class, 'disable']);
+        Route::post('/users/{user}/revoke-sessions', [PlatformUserController::class, 'revokeSessions']);
+        Route::post('/users/{user}/reset-mfa', [PlatformUserController::class, 'resetMfa']);
+
+        Route::get('/admins', [PlatformAdminController::class, 'index']);
+        Route::post('/admins', [PlatformAdminController::class, 'store']);
+        Route::patch('/admins/{platformAdmin}', [PlatformAdminController::class, 'update']);
+        Route::delete('/admins/{platformAdmin}', [PlatformAdminController::class, 'destroy']);
+
+        Route::get('/audit-events', [PlatformAuditEventController::class, 'index']);
+        Route::get('/waitlist', [PlatformWaitlistController::class, 'index']);
+
+        Route::get('/settings', [PlatformSettingsController::class, 'index']);
+        Route::patch('/settings', [PlatformSettingsController::class, 'update']);
     });
 
     // API routes will be added here
