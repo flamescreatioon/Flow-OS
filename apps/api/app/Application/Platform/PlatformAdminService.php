@@ -110,6 +110,10 @@ final class PlatformAdminService
 
     /**
      * The platform must never be left without an active super admin.
+     *
+     * PostgreSQL rejects FOR UPDATE alongside an aggregate, so the rows are
+     * locked first and counted in PHP. Locking the rows (not a count) is what
+     * makes two concurrent revocations unable to both pass this check.
      */
     private function guardLastSuperAdmin(PlatformAdmin $admin): void
     {
@@ -118,9 +122,9 @@ final class PlatformAdminService
             ->where('role', PlatformRole::SuperAdmin)
             ->whereKeyNot($admin->getKey())
             ->lockForUpdate()
-            ->count();
+            ->pluck('id');
 
-        if ($remaining === 0) {
+        if ($remaining->isEmpty()) {
             throw new LogicException('At least one active super admin is required.');
         }
     }
