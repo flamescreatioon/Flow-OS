@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Application\Platform\PlatformSettingsService;
 use App\Http\Requests\WaitlistSubscribeRequest;
 use App\Models\WaitlistSubscription;
 use Illuminate\Http\JsonResponse;
@@ -14,6 +15,12 @@ class WaitlistController
      */
     public function store(WaitlistSubscribeRequest $request): JsonResponse
     {
+        abort_unless(
+            app(PlatformSettingsService::class)->waitlistEnabled(),
+            403,
+            'The waitlist is currently closed.',
+        );
+
         $email = mb_strtolower(trim($request->validated()['email']));
         $source = $request->validated()['source'] ?? 'landing';
 
