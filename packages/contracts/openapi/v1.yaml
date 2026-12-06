@@ -694,6 +694,59 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
+  /auth/email/otp:
+    post:
+      summary: Send a one-time code to the account's email address
+      operationId: sendEmailOtp
+      tags: [Authentication]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '202':
+          description: Code sent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  data:
+                    type: object
+                    properties:
+                      expires_at: { type: string, format: date-time }
+                      resend_after: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { description: Email address is already verified }
+        '429': { description: 'Rate limited, or a code was sent less than 60 seconds ago' }
+
+  /auth/email/otp/verify:
+    post:
+      summary: Redeem a one-time code and verify the email address
+      operationId: verifyEmailOtp
+      tags: [Authentication]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, pattern: '^[0-9]{6}$' }
+      responses:
+        '200':
+          description: Email verified
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { description: Code invalid or expired }
+        '423': { description: Too many incorrect attempts }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
   /auth/email/verify/{id}/{hash}:
     get:
       summary: Verify an email using a signed URL
