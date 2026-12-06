@@ -1,24 +1,23 @@
 'use client';
 
+import Image from 'next/image';
+import Link from 'next/link';
 import { useState } from 'react';
 import {
-  ArrowRight,
-  BarChart3,
-  Check,
-  ChevronDown,
-  Cloud,
-  CreditCard,
-  Layers,
-  Menu,
-  Play,
-  ShieldCheck,
-  ShoppingCart,
-  Sparkles,
-  Star,
-  Wallet,
-  Wifi,
-  X,
-  Zap,
+ArrowRight,
+BarChart3,
+Check,
+ChevronDown,
+Cloud,
+CreditCard,
+Layers,
+Menu,
+Play,
+ShieldCheck,
+Sparkles,
+Wallet,
+X,
+Zap,
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
@@ -158,16 +157,25 @@ const ARTICLES = [
 tag: 'Retail',
 date: 'Nov 28, 2026',
 title: 'How to stop silent stock loss in a busy shop',
+image:
+'https://images.unsplash.com/photo-1583258292688-d0213dc5a3a8?auto=format&fit=crop&w=1200&q=80',
+imageAlt: 'Stocked retail shelves in a busy shop',
 },
 {
 tag: 'Growth',
 date: 'Nov 20, 2026',
 title: 'Closing cashier sales without stories that touch',
+image:
+'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1200&q=80',
+imageAlt: 'Cashier closing sales at the till',
 },
 {
 tag: 'Retail',
 date: 'Nov 12, 2026',
 title: 'From one shop to three: when to add a branch',
+image:
+'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1200&q=80',
+imageAlt: 'Front of a retail store ready for customers',
 },
 ] as const;
 
@@ -227,12 +235,12 @@ function DashboardMock() {
           ))}
         </div>
         <div className="mt-3 flex items-center justify-between text-[11px] text-white/70">
-          <span>Total sale amount</span>
-          <span>Total sale amount</span>
+          <span>Total sales</span>
+          <span>This week</span>
         </div>
         <div className="flex items-center justify-between text-[11px] font-semibold">
           <span>200k sales</span>
-          <span>8% verdict done</span>
+          <span>8% growth</span>
         </div>
       </div>
       <div className="absolute -left-4 top-1/2 hidden -translate-y-1/2 items-center gap-2 rounded-2xl bg-white px-4 py-3 shadow-xl sm:flex">
@@ -253,46 +261,93 @@ function DashboardMock() {
 }
 
 function PhotoPanel({
-  icon: Icon,
-  title,
-  tint,
+src,
+alt,
+title,
+tint,
 }: {
-  icon: typeof Cloud;
-  title: string;
-  tint: string;
+src: string;
+alt: string;
+title: string;
+tint: string;
 }) {
-  return (
-    <div className="relative">
-      <div
-        aria-hidden
-        className="absolute -inset-3 rounded-[2rem] bg-indigo-500"
-      />
-      <div className="relative flex aspect-[4/3] flex-col items-center justify-center gap-3 overflow-hidden rounded-3xl bg-gradient-to-br from-neutral-200 via-neutral-300 to-neutral-400 text-neutral-600">
-        <span
-          className={cn(
-            'flex h-14 w-14 items-center justify-center rounded-2xl',
-            tint,
-          )}
-        >
-          <Icon className="h-7 w-7" aria-hidden />
-        </span>
-        <p className="text-sm font-medium">{title}</p>
-      </div>
-    </div>
-  );
+return (
+<div className="relative">
+<div
+aria-hidden
+className="absolute -inset-3 rounded-[2rem] bg-indigo-500"
+/>
+<div className="relative aspect-[4/3] overflow-hidden rounded-3xl">
+<Image
+src={src}
+alt={alt}
+fill
+sizes="(max-width: 768px) 100vw, 50vw"
+className="object-cover"
+/>
+<span
+className={cn(
+'absolute bottom-3 left-3 flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold text-white backdrop-blur',
+tint,
+)}
+>
+{title}
+</span>
+</div>
+</div>
+);
 }
 
 export function LandingPage() {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [yearly, setYearly] = useState(false);
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
+const [menuOpen, setMenuOpen] = useState(false);
+const [yearly, setYearly] = useState(false);
+const [openFaq, setOpenFaq] = useState<number | null>(0);
+const [subscribed, setSubscribed] = useState(false);
+const [subscribeError, setSubscribeError] = useState<string | null>(null);
+const [subscribing, setSubscribing] = useState(false);
+
+async function handleSubscribe(email: string) {
+setSubscribing(true);
+setSubscribeError(null);
+try {
+const res = await fetch(
+`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'}/waitlist`,
+{
+method: 'POST',
+headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+body: JSON.stringify({ email, source: 'landing' }),
+},
+);
+if (!res.ok) {
+const body = await res.json().catch(() => null);
+const firstFieldError =
+body?.error?.details?.fields != null
+? Object.values(
+body.error.details.fields as Record<string, string[]>,
+).flat()[0]
+: null;
+throw new Error(
+firstFieldError ??
+body?.error?.message ??
+'Could not join the list. Please try again.',
+);
+}
+setSubscribed(true);
+} catch (err) {
+setSubscribeError(
+err instanceof Error ? err.message : 'Please try again.',
+);
+} finally {
+setSubscribing(false);
+}
+}
 
   return (
     <div className="min-h-screen bg-[#FFFBF4] text-neutral-900">
       {/* Nav */}
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
-        <a
-          href="#"
+        <Link
+          href="/"
           className="flex items-center gap-2"
           aria-label="flowOS home"
         >
@@ -300,7 +355,7 @@ export function LandingPage() {
             f
           </span>
           <span className="text-lg font-bold">flowOS</span>
-        </a>
+        </Link>
         <nav
           className="hidden items-center gap-6 text-sm font-medium text-neutral-600 md:flex"
           aria-label="Primary"
@@ -486,11 +541,12 @@ Everything you need to run the whole shop
       {/* Solutions (dark) */}
       <section id="solutions" className="bg-neutral-900 py-14 text-white">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-2">
-          <PhotoPanel
-            icon={ShoppingCart}
-            title="Sell even when offline"
-            tint="bg-white text-orange-500"
-          />
+<PhotoPanel
+src="https://images.unsplash.com/photo-1556740738-b6a63e27c4df?auto=format&fit=crop&w=1200&q=80"
+alt="Shopkeeper ringing up a sale at a market till"
+title="Sell even when offline"
+tint="bg-neutral-900/70"
+/>
           <div>
 <p className="inline-block rounded-full bg-lime-300 px-3 py-1 text-[11px] font-bold text-neutral-900">
 NEVER LOSE A SALE
@@ -543,7 +599,7 @@ at a glance
                 </span>
               </span>
               <a
-                href="/register"
+                href="#features"
                 className="text-xs font-semibold text-neutral-700 underline underline-offset-2"
               >
                 Learn More
@@ -555,10 +611,18 @@ at a glance
               aria-hidden
               className="absolute -inset-3 rounded-[2rem] bg-lime-300"
             />
-            <div className="relative flex aspect-[4/3] flex-col items-center justify-center gap-3 overflow-hidden rounded-3xl bg-gradient-to-br from-neutral-200 via-neutral-300 to-neutral-400 text-neutral-600">
-              <Wifi className="h-7 w-7" aria-hidden />
-              <p className="text-sm font-medium">Syncs when you reconnect</p>
-            </div>
+<div className="relative aspect-[4/3] overflow-hidden rounded-3xl">
+<Image
+src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1200&q=80"
+alt="Cashier accepting a card payment in a shop"
+fill
+sizes="(max-width: 768px) 100vw, 50vw"
+className="object-cover"
+/>
+<span className="absolute bottom-3 left-3 rounded-full bg-neutral-900/70 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur">
+Syncs when you reconnect
+</span>
+</div>
           </div>
         </div>
       </section>
@@ -682,10 +746,18 @@ offline POS, cloud backup, and support.
 
       {/* Testimonials */}
       <section className="mx-auto grid max-w-6xl items-center gap-8 px-4 pb-14 sm:px-6 lg:grid-cols-2">
-        <div className="flex aspect-square flex-col items-center justify-center gap-3 overflow-hidden rounded-3xl bg-gradient-to-br from-neutral-700 via-neutral-800 to-neutral-900 text-white/70">
-          <Star className="h-8 w-8" aria-hidden />
-          <p className="text-sm font-medium">Loved by shop owners</p>
-        </div>
+<div className="relative aspect-square overflow-hidden rounded-3xl">
+<Image
+src="https://images.unsplash.com/photo-1604719312566-8912e9227c6a?auto=format&fit=crop&w=1200&q=80"
+alt="Smiling shop owner behind the counter"
+fill
+sizes="(max-width: 768px) 100vw, 50vw"
+className="object-cover"
+/>
+<span className="absolute bottom-3 left-3 rounded-full bg-neutral-900/70 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur">
+Loved by shop owners
+</span>
+</div>
         <div>
           <p className="inline-block rounded-full bg-neutral-100 px-3 py-1 text-[11px] font-bold text-neutral-600">
             CUSTOMER STORIES
@@ -770,23 +842,26 @@ Shop tips on stock, cashier closing, and growing to more branches.
               key={a.title + a.date}
               className="overflow-hidden rounded-3xl border border-neutral-200 bg-white"
             >
-              <div className="flex aspect-[16/10] flex-col items-start justify-end gap-2 bg-gradient-to-br from-neutral-200 via-neutral-300 to-neutral-400 p-4">
-                <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-neutral-700">
-                  {a.tag}
-                </span>
-              </div>
+<div className="relative aspect-[16/10] overflow-hidden">
+<Image
+src={a.image}
+alt={a.imageAlt}
+fill
+sizes="(max-width: 768px) 100vw, 50vw"
+className="object-cover"
+/>
+<span className="absolute bottom-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-neutral-700">
+{a.tag}
+</span>
+</div>
               <div className="p-5">
                 <p className="text-xs text-neutral-400">{a.date}</p>
                 <h3 className="mt-1 text-sm font-bold leading-snug">
                   {a.title}
                 </h3>
-                <a
-                  href="#"
-                  className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-orange-500 hover:text-orange-600"
-                >
-                  Read Full Article
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                </a>
+                <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-orange-500">
+                  Full article coming soon
+                </span>
               </div>
             </article>
           ))}
@@ -804,27 +879,52 @@ product updates
 </span>{' '}
 once a month
 </h2>
-            <form
-              className="flex w-full max-w-md items-center gap-2 rounded-full bg-white p-1.5"
-              onSubmit={(e) => e.preventDefault()}
+          {subscribed ? (
+            <p
+              role="status"
+              className="w-full max-w-md rounded-2xl bg-white/10 px-5 py-4 text-sm font-medium text-white"
             >
-              <label htmlFor="newsletter-email" className="sr-only">
-                Email address
-              </label>
-              <input
-                id="newsletter-email"
-                type="email"
-                required
-                placeholder="Your email address"
-                className="w-full bg-transparent px-3 py-2 text-sm text-neutral-900 outline-none placeholder:text-neutral-400"
-              />
-              <button
-                type="submit"
-                className="shrink-0 rounded-full bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600"
-              >
-                Get Started
-              </button>
-            </form>
+              You&apos;re on the list — shop tips and product updates, once
+              a month.
+            </p>
+) : (
+<div className="w-full max-w-md">
+<form
+className="flex w-full items-center gap-2 rounded-full bg-white p-1.5"
+onSubmit={(e) => {
+e.preventDefault();
+const data = new FormData(e.currentTarget);
+const email = String(data.get('email') ?? '').trim();
+if (email) void handleSubscribe(email);
+}}
+>
+<label htmlFor="newsletter-email" className="sr-only">
+Email address
+</label>
+<input
+id="newsletter-email"
+name="email"
+type="email"
+required
+placeholder="Your email address"
+disabled={subscribing}
+className="w-full bg-transparent px-3 py-2 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 disabled:opacity-60"
+/>
+<button
+type="submit"
+disabled={subscribing}
+className="shrink-0 rounded-full bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-60"
+>
+{subscribing ? 'Joining…' : 'Get Started'}
+</button>
+</form>
+{subscribeError ? (
+<p role="alert" className="mt-2 text-sm text-red-300">
+{subscribeError}
+</p>
+) : null}
+</div>
+)}
           </div>
           <div className="mt-10 grid gap-8 border-t border-white/10 pt-8 text-sm md:grid-cols-[1.4fr_1fr_1fr_1fr]">
             <div>
@@ -867,11 +967,7 @@ once a month
                 <p className="font-semibold">{title}</p>
                 <ul className="mt-3 space-y-2 text-white/50">
                   {links.map((l) => (
-                    <li key={l}>
-                      <a href="#" className="hover:text-white">
-                        {l}
-                      </a>
-                    </li>
+                    <li key={l}>{l}</li>
                   ))}
                 </ul>
               </nav>
