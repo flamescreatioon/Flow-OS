@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AuditEventController;
 use App\Http\Controllers\Api\V1\Auth\CurrentUserController;
+use App\Http\Controllers\Api\V1\Auth\EmailOtpController;
 use App\Http\Controllers\Api\V1\Auth\EmailVerificationController;
 use App\Http\Controllers\Api\V1\Auth\MfaController;
 use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
@@ -55,6 +56,10 @@ Route::prefix('v1')->group(function () {
         Route::post('/auth/logout', [SessionController::class, 'destroy']);
         Route::post('/auth/logout-all', [SessionController::class, 'destroyAll']);
         Route::post('/auth/email/verification-notification', [EmailVerificationController::class, 'sendNotification'])->middleware('throttle:auth-verification-resend');
+        // In-house email one-time codes. The code is the credential, so it is
+        // issued and redeemed by the authenticated account it belongs to.
+        Route::post('/auth/email/otp', [EmailOtpController::class, 'send'])->middleware('throttle:auth-verification-resend');
+        Route::post('/auth/email/otp/verify', [EmailOtpController::class, 'verify'])->middleware('throttle:auth-otp-verify');
         Route::post('/auth/mfa/enroll', [MfaController::class, 'enroll'])->middleware(['verified-writes', 'throttle:mfa-enrollment']);
         Route::post('/auth/mfa/confirm', [MfaController::class, 'confirm'])->middleware(['verified-writes', 'throttle:mfa-enrollment']);
         Route::post('/auth/mfa/disable', [MfaController::class, 'disable'])->middleware(['verified-writes', 'throttle:mfa-enrollment']);
