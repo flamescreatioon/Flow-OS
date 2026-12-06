@@ -716,7 +716,7 @@ paths:
                       resend_after: { type: string, format: date-time }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '409': { description: Email address is already verified }
-        '429': { description: Rate limited, or a code was sent less than 60 seconds ago }
+        '429': { description: 'Rate limited, or a code was sent less than 60 seconds ago' }
 
   /auth/email/otp/verify:
     post:
