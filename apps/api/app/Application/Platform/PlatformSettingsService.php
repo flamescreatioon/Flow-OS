@@ -24,6 +24,12 @@ final class PlatformSettingsService
 
     public const ANNOUNCEMENT = 'announcement';
 
+    /**
+     * Editable landing-page copy. The shape is owned by LandingContentService;
+     * this key only carries the operator's overrides.
+     */
+    public const LANDING_CONTENT = 'landing_content';
+
     private const CACHE_KEY = 'platform:settings';
 
     private const CACHE_TTL_SECONDS = 60;
@@ -39,6 +45,7 @@ final class PlatformSettingsService
             self::MAINTENANCE_MODE => false,
             self::SUPPORT_EMAIL => 'support@flowos.ng',
             self::ANNOUNCEMENT => null,
+            self::LANDING_CONTENT => null,
         ];
     }
 

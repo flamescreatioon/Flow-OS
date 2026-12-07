@@ -105,4 +105,34 @@ class PlatformSettingsTest extends TestCase
         $this->patchJson('/api/v1/platform/settings', ['signup_enabled' => false])
             ->assertForbidden();
     }
+
+    public function test_landing_content_is_editable_and_audited(): void
+    {
+        $this->actingAsSuperAdmin();
+
+        $this->patchJson('/api/v1/platform/settings', [
+            'landing_content' => [
+                'hero' => ['title' => 'Run your shop from anywhere.'],
+                'faq' => ['items' => [['q' => 'Is it offline?', 'a' => 'Yes, fully.']]],
+            ],
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.landing_content.hero.title', 'Run your shop from anywhere.');
+
+        $this->assertDatabaseHas('platform_settings', ['key' => 'landing_content']);
+        $this->assertDatabaseHas('platform_audit_events', [
+            'event_type' => 'platform.settings.updated',
+        ]);
+    }
+
+    public function test_landing_content_rejects_unknown_shapes(): void
+    {
+        $this->actingAsSuperAdmin();
+
+        $this->patchJson('/api/v1/platform/settings', [
+            'landing_content' => ['hero' => ['title' => str_repeat('a', 201)]],
+        ])
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'VALIDATION_ERROR');
+    }
 }

@@ -175,8 +175,13 @@ export default function AdminUsersPage() {
                   </td>
                   <td className={tdClassName}>{account.memberships_count ?? 0}</td>
                   <td className={tdClassName}>{formatDateTime(account.created_at)}</td>
-                  {canManage && (
-                    <td className={tdClassName}>
+                {canManage && (
+                  <td className={tdClassName}>
+                    {account.is_self ? (
+                      <span className="text-xs text-on-surface-variant">
+                        This is you
+                      </span>
+                    ) : (
                       <div className="flex flex-wrap gap-2">
                         {account.status === 'active' && (
                           <Button
@@ -206,8 +211,9 @@ export default function AdminUsersPage() {
                           </Button>
                         )}
                       </div>
-                    </td>
-                  )}
+                    )}
+                  </td>
+                )}
                 </tr>
               ))}
             </tbody>

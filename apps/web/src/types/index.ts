@@ -366,6 +366,8 @@ export interface PlatformUser {
   email_verified_at: string | null;
   mfa_enrolled: boolean;
   platform_role: PlatformRole | null;
+  /** True when this row is the signed-in operator; destructive actions are hidden. */
+  is_self: boolean;
   memberships_count?: number;
   memberships?: PlatformUserMembership[];
   created_at: string;
@@ -397,7 +399,88 @@ export interface PlatformSettings {
   maintenance_mode: boolean;
   support_email: string | null;
   announcement: string | null;
+  /** Operator overrides for the landing page; null means "use the shipped copy". */
+  landing_content: LandingContent | null;
 }
+
+export interface LandingFeature {
+  title: string;
+  body: string;
+}
+
+export interface LandingPlan {
+  name: string;
+  monthly: number | null;
+  yearly: number | null;
+  blurb: string | null;
+  features: string[];
+  featured: boolean;
+  cta_label: string | null;
+  cta_href: string | null;
+}
+
+export interface LandingFaq {
+  q: string;
+  a: string;
+}
+
+/** Editable marketing copy, served by GET /landing and edited in platform settings. */
+export interface LandingContent {
+  hero: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    primary_cta_label: string;
+    primary_cta_href: string;
+    secondary_cta_label: string;
+    secondary_cta_href: string;
+    social_proof: string;
+  };
+  trusted_by: string[];
+  features: {
+    title: string;
+    items: LandingFeature[];
+  };
+  pricing: {
+    title: string;
+    subtitle: string;
+    plans: LandingPlan[];
+  };
+  faq: {
+    title: string;
+    subtitle: string;
+    items: LandingFaq[];
+  };
+  footer: {
+    tagline: string;
+    support_email: string;
+  };
+}
+
+/** Public switches the marketing site reads before rendering. */
+export interface PublicStatus {
+  maintenance_mode: boolean;
+  announcement: string | null;
+  support_email: string | null;
+  signup_enabled: boolean;
+  waitlist_enabled: boolean;
+}
+
+export interface PlatformInvitation {
+  email: string;
+  role: PlatformRole;
+  role_label: string;
+  expires_at: string;
+  account_exists: boolean;
+}
+
+/**
+ * Granting platform access either writes the grant (existing account) or
+ * emails an invitation (unknown address).
+ */
+export type GrantAdminResult =
+  | { status: 'granted'; admin: PlatformAdmin }
+  | { status: 'invited'; email: string; role: PlatformRole; expires_at: string };
 
 export interface PlatformOverview {
   organizations: {
