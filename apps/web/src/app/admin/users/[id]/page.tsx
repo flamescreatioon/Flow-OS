@@ -153,62 +153,71 @@ export default function AdminUserDetailPage() {
             )}
           </Card>
 
-          {canManage && (
-            <Card className="lg:col-span-2">
-              <CardTitle>Administration</CardTitle>
+        {canManage && (
+          <Card className="lg:col-span-2">
+            <CardTitle>Administration</CardTitle>
+            {account.is_self ? (
               <p className="mt-2 text-sm text-on-surface-variant">
-                Suspending or disabling an account revokes its tokens and devices. Resetting
-                MFA forces re-enrollment on next sign-in.
+                This is your own account. Status changes are blocked so you cannot
+                lock yourself out of the back office.
               </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {account.status === 'active' ? (
-                  <Button
-                    variant="secondary"
-                    disabled={busy}
-                    onClick={() => void run(() => suspendUser(account.id), 'Account suspended.')}
-                  >
-                    Suspend account
-                  </Button>
-                ) : (
-                  <Button
-                    variant="secondary"
-                    disabled={busy}
-                    onClick={() => void run(() => activateUser(account.id), 'Account activated.')}
-                  >
-                    Activate account
-                  </Button>
-                )}
-                {account.status !== 'disabled' && (
+            ) : (
+              <>
+                <p className="mt-2 text-sm text-on-surface-variant">
+                  Suspending or disabling an account revokes its tokens and devices.
+                  Resetting MFA forces re-enrollment on next sign-in.
+                </p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {account.status === 'active' ? (
+                    <Button
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() => void run(() => suspendUser(account.id), 'Account suspended.')}
+                    >
+                      Suspend account
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() => void run(() => activateUser(account.id), 'Account activated.')}
+                    >
+                      Activate account
+                    </Button>
+                  )}
+                  {account.status !== 'disabled' && (
+                    <Button
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() => void run(() => disableUser(account.id), 'Account disabled.')}
+                    >
+                      Disable account
+                    </Button>
+                  )}
                   <Button
                     variant="ghost"
                     disabled={busy}
-                    onClick={() => void run(() => disableUser(account.id), 'Account disabled.')}
+                    onClick={() =>
+                      void run(
+                        () => revokeUserSessions(account.id),
+                        'All sessions and devices were revoked.',
+                      )
+                    }
                   >
-                    Disable account
+                    Revoke sessions
                   </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={() =>
-                    void run(
-                      () => revokeUserSessions(account.id),
-                      'All sessions and devices were revoked.',
-                    )
-                  }
-                >
-                  Revoke sessions
-                </Button>
-                <Button
-                  variant="ghost"
-                  disabled={busy || !account.mfa_enrolled}
-                  onClick={() => void run(() => resetUserMfa(account.id), 'MFA enrollment reset.')}
-                >
-                  Reset MFA
-                </Button>
-              </div>
-            </Card>
-          )}
+                  <Button
+                    variant="ghost"
+                    disabled={busy || !account.mfa_enrolled}
+                    onClick={() => void run(() => resetUserMfa(account.id), 'MFA enrollment reset.')}
+                  >
+                    Reset MFA
+                  </Button>
+                </div>
+              </>
+            )}
+          </Card>
+        )}
         </div>
       )}
     </div>

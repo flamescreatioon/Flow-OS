@@ -109,4 +109,61 @@ class PlatformOrganizationManagementTest extends TestCase
         $this->postJson('/api/v1/platform/organizations/'.$organization->id.'/suspend')
             ->assertForbidden();
     }
+
+    public function test_super_admin_creates_an_organization_with_an_owner(): void
+    {
+        $this->actingAsSuperAdmin();
+        $owner = User::factory()->create(['email' => 'owner@flowos.ng']);
+
+        $this->postJson('/api/v1/platform/organizations', [
+            'name' => 'Acme Trading',
+            'legal_name' => 'Acme Trading Limited',
+            'owner_email' => 'owner@flowos.ng',
+            'currency_code' => 'NGN',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.name', 'Acme Trading')
+            ->assertJsonPath('data.slug', 'acme-trading')
+            ->assertJsonPath('data.status', 'active')
+            ->assertJsonPath('data.memberships_count', 1);
+
+        $organization = Organization::query()->where('slug', 'acme-trading')->firstOrFail();
+
+        $this->assertDatabaseHas('organization_memberships', [
+            'organization_id' => $organization->id,
+            'user_id' => $owner->id,
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseHas('platform_audit_events', [
+            'event_type' => 'platform.organization.created',
+            'organization_id' => $organization->id,
+        ]);
+    }
+
+    public function test_creating_an_organization_requires_an_existing_owner(): void
+    {
+        $this->actingAsSuperAdmin();
+
+        $this->postJson('/api/v1/platform/organizations', [
+            'name' => 'Acme Trading',
+            'owner_email' => 'nobody@flowos.ng',
+        ])
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'VALIDATION_ERROR');
+
+        $this->assertDatabaseMissing('organizations', ['name' => 'Acme Trading']);
+    }
+
+    public function test_support_cannot_create_an_organization(): void
+    {
+        $support = User::factory()->create();
+        $this->createPlatformAdmin($support, PlatformRole::Support);
+        Sanctum::actingAs($support);
+        User::factory()->create(['email' => 'owner@flowos.ng']);
+
+        $this->postJson('/api/v1/platform/organizations', [
+            'name' => 'Acme Trading',
+            'owner_email' => 'owner@flowos.ng',
+        ])->assertForbidden();
+    }
 }

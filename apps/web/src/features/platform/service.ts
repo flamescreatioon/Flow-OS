@@ -1,15 +1,19 @@
 import { api } from '@/lib/api';
 import type {
   ApiResponse,
+  GrantAdminResult,
+  LandingContent,
   PaginatedResponse,
   PlatformAdmin,
   PlatformAuditEvent,
+  PlatformInvitation,
   PlatformOrganization,
   PlatformOverview,
   PlatformRole,
   PlatformSettings,
   PlatformUser,
   PlatformWaitlistEntry,
+  PublicStatus,
 } from '@/types';
 
 /**
@@ -73,6 +77,27 @@ export async function listOrganizations(
 export async function getOrganization(id: string): Promise<PlatformOrganization> {
   const body = await api.get<ApiResponse<PlatformOrganization>>(
     `/platform/organizations/${id}`,
+  );
+  return body.data;
+}
+
+export interface CreateOrganizationInput {
+  name: string;
+  legal_name?: string;
+  owner_email: string;
+  phone?: string;
+  email?: string;
+  country_code?: string;
+  currency_code?: string;
+  timezone?: string;
+}
+
+export async function createOrganization(
+  input: CreateOrganizationInput,
+): Promise<PlatformOrganization> {
+  const body = await api.post<ApiResponse<PlatformOrganization>>(
+    '/platform/organizations',
+    input,
   );
   return body.data;
 }
@@ -152,8 +177,8 @@ export async function grantAdmin(input: {
   email: string;
   role: PlatformRole;
   notes?: string;
-}): Promise<PlatformAdmin> {
-  const body = await api.post<ApiResponse<PlatformAdmin>>('/platform/admins', input);
+}): Promise<GrantAdminResult> {
+  const body = await api.post<ApiResponse<GrantAdminResult>>('/platform/admins', input);
   return body.data;
 }
 
@@ -198,4 +223,30 @@ export async function updateSettings(
 ): Promise<PlatformSettings> {
   const body = await api.patch<ApiResponse<PlatformSettings>>('/platform/settings', input);
   return body.data;
+}
+
+/** Public: the marketing site's maintenance switch and copy. */
+export async function getPublicStatus(): Promise<PublicStatus> {
+  const body = await api.get<ApiResponse<PublicStatus>>('/status');
+  return body.data;
+}
+
+export async function getLandingContent(): Promise<LandingContent> {
+  const body = await api.get<ApiResponse<LandingContent>>('/landing');
+  return body.data;
+}
+
+/** Public: the emailed invitation link, redeemed before the recipient has a session. */
+export async function getInvitation(token: string): Promise<PlatformInvitation> {
+  const body = await api.get<ApiResponse<PlatformInvitation>>(
+    `/platform-invitations/${token}`,
+  );
+  return body.data;
+}
+
+export async function acceptInvitation(
+  token: string,
+  input: { name?: string; password?: string; password_confirmation?: string },
+): Promise<void> {
+  await api.post(`/platform-invitations/${token}/accept`, input);
 }

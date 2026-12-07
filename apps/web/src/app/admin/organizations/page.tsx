@@ -6,6 +6,7 @@ import { useSession } from '@/features/auth/session-context';
 import {
   activateOrganization,
   closeOrganization,
+  createOrganization,
   listOrganizations,
   suspendOrganization,
 } from '@/features/platform/service';
@@ -22,6 +23,7 @@ import {
   thClassName,
 } from '@/features/platform/components';
 import { Button } from '@/components/ui/button';
+import { Card, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Pagination } from '@/components/ui/pagination';
 import type { PaginatedResponse, PlatformOrganization } from '@/types';
@@ -38,6 +40,13 @@ export default function AdminOrganizationsPage() {
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  const [name, setName] = useState('');
+  const [legalName, setLegalName] = useState('');
+  const [ownerEmail, setOwnerEmail] = useState('');
+  const [currency, setCurrency] = useState('NGN');
+  const [creating, setCreating] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -93,12 +102,97 @@ export default function AdminOrganizationsPage() {
     }
   }
 
+  async function submitCreate(event: React.FormEvent) {
+    event.preventDefault();
+    setCreating(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const created = await createOrganization({
+        name: name.trim(),
+        legal_name: legalName.trim() || undefined,
+        owner_email: ownerEmail.trim(),
+        currency_code: currency.trim() || undefined,
+      });
+      setName('');
+      setLegalName('');
+      setOwnerEmail('');
+      setNotice(`${created.name} created. The owner can sign in now.`);
+      setReloadKey((key) => key + 1);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Unable to create the organization.');
+    } finally {
+      setCreating(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Organizations"
         description="Every tenant on the platform. Lifecycle changes are audited."
       />
+
+      {canManage && (
+        <Card>
+          <CardTitle>Add an organisation</CardTitle>
+          <p className="mt-1 text-xs text-on-surface-variant">
+            The owner must already have an account. They receive the owner role and
+            can invite the rest of their team.
+          </p>
+          <form onSubmit={submitCreate} className="mt-4 grid gap-3 sm:grid-cols-2">
+            <label className="flex flex-col gap-1 text-sm text-on-surface-variant">
+              Name
+              <Input
+                required
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="Acme Trading"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-sm text-on-surface-variant">
+              Legal name
+              <Input
+                value={legalName}
+                onChange={(event) => setLegalName(event.target.value)}
+                placeholder="Acme Trading Limited"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-sm text-on-surface-variant">
+              Owner email
+              <Input
+                required
+                type="email"
+                value={ownerEmail}
+                onChange={(event) => setOwnerEmail(event.target.value)}
+                placeholder="owner@example.com"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-sm text-on-surface-variant">
+              Currency
+              <Input
+                value={currency}
+                maxLength={3}
+                onChange={(event) => setCurrency(event.target.value.toUpperCase())}
+              />
+            </label>
+            <div className="sm:col-span-2">
+              <Button type="submit" disabled={creating}>
+                {creating ? 'Creating…' : 'Create organisation'}
+              </Button>
+            </div>
+          </form>
+        </Card>
+      )}
+
+      {notice && (
+        <p
+          role="status"
+          className="rounded-xl bg-success-container px-4 py-3 text-sm text-on-success-container"
+        >
+          {notice}
+        </p>
+      )}
 
       <form onSubmit={submitFilters} className="flex flex-wrap items-center gap-2">
         <Input
