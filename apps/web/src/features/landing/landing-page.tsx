@@ -20,6 +20,7 @@ X,
 Zap,
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
+import type { LandingContent } from '@/types';
 
 const NAV_LINKS = [
   { label: 'Features', href: '#features' },
@@ -298,7 +299,55 @@ tint,
 );
 }
 
-export function LandingPage() {
+/**
+ * The shipped copy, used when the API is unreachable or the operator has not
+ * overridden a field. Mirrors LandingContentService::defaults() on the API.
+ */
+const DEFAULT_CONTENT: LandingContent = {
+  hero: {
+    eyebrow: 'BUILT FOR NIGERIAN BUSINESS',
+    title: 'Sell every day, with or without internet.',
+    subtitle:
+      "flowOS is your shop's operating system — POS, inventory, invoicing, and reports in one place. Sell through network downtime, sync when you're back, and know your stock and cash to the kobo.",
+    primary_cta_label: 'Get Started Now',
+    primary_cta_href: '/register',
+    secondary_cta_label: 'See How It Works',
+    secondary_cta_href: '#solutions',
+    social_proof: 'Trusted by 500+ shops, pharmacies, and restaurants across Nigeria.',
+  },
+  trusted_by: [...TRUSTED_BY],
+  features: {
+    title: 'Everything you need to run the whole shop',
+    items: FEATURE_CARDS.map((f) => ({ title: f.title, body: f.body })),
+  },
+  pricing: {
+    title: 'Simple pricing in naira. No surprises.',
+    subtitle:
+      'Start with one shop, scale to many branches. Every plan includes offline POS, cloud backup, and support.',
+    plans: PLANS.map((p) => ({
+      name: p.name,
+      monthly: p.monthly ?? null,
+      yearly: p.yearly ?? null,
+      blurb: p.blurb,
+      features: [...p.features],
+      featured: p.featured,
+      cta_label: p.ctaLabel ?? null,
+      cta_href: p.ctaHref ?? null,
+    })),
+  },
+  faq: {
+    title: 'Frequently Asked Questions',
+    subtitle: 'Answers about offline sales, stock, pricing, and getting started.',
+    items: FAQS.map((f) => ({ q: f.q, a: f.a })),
+  },
+  footer: {
+    tagline:
+      'The offline-capable business operating system for Nigerian businesses — sell, stock, invoice and report with confidence.',
+    support_email: 'support@flowos.ng',
+  },
+};
+
+export function LandingPage({ content = DEFAULT_CONTENT }: { content?: LandingContent }) {
 const [menuOpen, setMenuOpen] = useState(false);
 const [yearly, setYearly] = useState(false);
 const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -442,35 +491,32 @@ setSubscribing(false);
       {/* Hero */}
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-6 sm:px-6 lg:grid-cols-2">
         <div>
-          <p className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-[11px] font-semibold text-sky-700">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden />
-BUILT FOR NIGERIAN BUSINESS
-</p>
-<h1 className="mt-4 text-4xl font-extrabold leading-tight sm:text-5xl">
-Sell every day, with or without internet.
-</h1>
-<p className="mt-4 max-w-md text-sm leading-relaxed text-neutral-500">
-flowOS is your shop&apos;s operating system — POS, inventory,
-invoicing, and reports in one place. Sell through network
-downtime, sync when you&apos;re back, and know your stock and
-cash to the kobo.
-</p>
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <a
-              href="/register"
-              className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-600"
-            >
-              Get Started Now
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </a>
-            <a
-              href="#solutions"
-              className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-sm font-semibold text-neutral-800 hover:border-neutral-300"
-            >
-<Play className="h-4 w-4" aria-hidden />
-See How It Works
-            </a>
-          </div>
+              <p className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-[11px] font-semibold text-sky-700">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden />
+                {content.hero.eyebrow}
+              </p>
+              <h1 className="mt-4 text-4xl font-extrabold leading-tight sm:text-5xl">
+                {content.hero.title}
+              </h1>
+              <p className="mt-4 max-w-md text-sm leading-relaxed text-neutral-500">
+                {content.hero.subtitle}
+              </p>
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <a
+                  href={content.hero.primary_cta_href}
+                  className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-600"
+                >
+                  {content.hero.primary_cta_label}
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </a>
+                <a
+                  href={content.hero.secondary_cta_href}
+                  className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-sm font-semibold text-neutral-800 hover:border-neutral-300"
+                >
+                  <Play className="h-4 w-4" aria-hidden />
+                  {content.hero.secondary_cta_label}
+                </a>
+              </div>
           <div className="mt-6 flex items-center gap-3">
             <div className="flex -space-x-2" aria-hidden>
               {['AO', 'CK', 'MN'].map((n) => (
@@ -482,9 +528,7 @@ See How It Works
                 </span>
               ))}
             </div>
-<p className="text-xs text-neutral-500">
-Trusted by 500+ shops, pharmacies, and restaurants across Nigeria.
-</p>
+              <p className="text-xs text-neutral-500">{content.hero.social_proof}</p>
           </div>
         </div>
         <DashboardMock />
@@ -496,7 +540,7 @@ Trusted by 500+ shops, pharmacies, and restaurants across Nigeria.
           <p className="w-full text-center text-xs text-neutral-400 sm:w-auto sm:text-left">
             Trusted by businesses across Umuahia, Warri, Benin, PH
           </p>
-          {TRUSTED_BY.map((b) => (
+              {content.trusted_by.map((b) => (
             <span
               key={b}
               className="flex items-center gap-1.5 text-sm font-bold text-neutral-500"
@@ -515,27 +559,35 @@ Trusted by 500+ shops, pharmacies, and restaurants across Nigeria.
 
       {/* Features */}
       <section id="features" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-<h2 className="mx-auto max-w-xl text-center text-2xl font-extrabold leading-snug sm:text-3xl">
-Everything you need to run the whole shop
-</h2>
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {FEATURE_CARDS.map((f) => (
-            <article key={f.title} className={cn('rounded-3xl p-6', f.card)}>
-              <span
-                className={cn(
-                  'flex h-10 w-10 items-center justify-center rounded-xl',
-                  f.tint,
-                )}
-              >
-                <f.icon className="h-5 w-5" aria-hidden />
-              </span>
-              <h3 className="mt-4 text-base font-bold">{f.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-neutral-500">
-                {f.body}
-              </p>
-            </article>
-          ))}
-        </div>
+            <h2 className="mx-auto max-w-xl text-center text-2xl font-extrabold leading-snug sm:text-3xl">
+              {content.features.title}
+            </h2>
+            <div className="mt-8 grid gap-4 md:grid-cols-3">
+              {content.features.items.map((item, index) => {
+                // Icons and tints are presentation, not content: cycle the
+                // shipped palette so any number of cards still looks designed.
+                const visual = FEATURE_CARDS[index % FEATURE_CARDS.length];
+                return (
+                  <article
+                    key={`${item.title}-${index}`}
+                    className={cn('rounded-3xl p-6', visual.card)}
+                  >
+                    <span
+                      className={cn(
+                        'flex h-10 w-10 items-center justify-center rounded-xl',
+                        visual.tint,
+                      )}
+                    >
+                      <visual.icon className="h-5 w-5" aria-hidden />
+                    </span>
+                    <h3 className="mt-4 text-base font-bold">{item.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-neutral-500">
+                      {item.body}
+                    </p>
+                  </article>
+                );
+              })}
+            </div>
       </section>
 
       {/* Solutions (dark) */}
@@ -629,13 +681,12 @@ Syncs when you reconnect
 
       {/* Pricing */}
       <section id="pricing" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-<h2 className="text-center text-2xl font-extrabold sm:text-3xl">
-Simple pricing in naira. No surprises.
-</h2>
-<p className="mt-2 text-center text-sm text-neutral-500">
-Start with one shop, scale to many branches. Every plan includes
-offline POS, cloud backup, and support.
-</p>
+            <h2 className="text-center text-2xl font-extrabold sm:text-3xl">
+              {content.pricing.title}
+            </h2>
+            <p className="mt-2 text-center text-sm text-neutral-500">
+              {content.pricing.subtitle}
+            </p>
         <div
           className="mx-auto mt-5 flex w-fit items-center gap-1 rounded-full bg-neutral-100 p-1 text-sm font-medium"
           role="group"
@@ -662,8 +713,8 @@ offline POS, cloud backup, and support.
           })}
         </div>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {PLANS.map((p) => {
-            const amount = yearly ? p.yearly : p.monthly;
+              {content.pricing.plans.map((p) => {
+                const amount = yearly ? p.yearly : p.monthly;
             return (
               <article
                 key={p.name}
@@ -689,9 +740,8 @@ offline POS, cloud backup, and support.
                   {p.blurb}
                 </p>
                 <p className="mt-4 text-3xl font-extrabold">
-                  {(() => {
-                    const formatted =
-                      p.custom || amount == null ? null : formatNgn(amount);
+                      {(() => {
+                        const formatted = amount == null ? null : formatNgn(amount);
                     return formatted == null ? (
                       'Custom'
                     ) : (
@@ -727,17 +777,17 @@ offline POS, cloud backup, and support.
                     </li>
                   ))}
                 </ul>
-                <a
-                  href={p.ctaHref ?? '/register'}
-                  className={cn(
-                    'mt-6 block rounded-full py-2.5 text-center text-sm font-semibold',
-                    p.featured
-                      ? 'bg-orange-500 text-white hover:bg-orange-600'
-                      : 'bg-neutral-100 text-neutral-900 hover:bg-neutral-200',
-                  )}
-                >
-                  {p.ctaLabel ?? 'Get Started Now'}
-                </a>
+                    <a
+                      href={p.cta_href ?? '/register'}
+                      className={cn(
+                        'mt-6 block rounded-full py-2.5 text-center text-sm font-semibold',
+                        p.featured
+                          ? 'bg-orange-500 text-white hover:bg-orange-600'
+                          : 'bg-neutral-100 text-neutral-900 hover:bg-neutral-200',
+                      )}
+                    >
+                      {p.cta_label ?? 'Get Started Now'}
+                    </a>
               </article>
             );
           })}
@@ -788,14 +838,14 @@ Boutique Owner, Umuahia
 
       {/* FAQ */}
       <section id="faq" className="mx-auto max-w-3xl px-4 pb-14 sm:px-6">
-<h2 className="text-center text-2xl font-extrabold sm:text-3xl">
-Frequently Asked Questions
-</h2>
-<p className="mt-2 text-center text-sm text-neutral-500">
-Answers about offline sales, stock, pricing, and getting started.
-</p>
-        <div className="mt-6 space-y-3">
-          {FAQS.map((f, i) => {
+            <h2 className="text-center text-2xl font-extrabold sm:text-3xl">
+              {content.faq.title}
+            </h2>
+            <p className="mt-2 text-center text-sm text-neutral-500">
+              {content.faq.subtitle}
+            </p>
+            <div className="mt-6 space-y-3">
+              {content.faq.items.map((f, i) => {
             const open = openFaq === i;
             return (
               <div
@@ -934,10 +984,9 @@ className="shrink-0 rounded-full bg-orange-500 px-4 py-2 text-sm font-semibold t
                 </span>
                 flowOS
               </p>
-              <p className="mt-2 max-w-xs text-xs leading-relaxed text-white/50">
-                The offline-capable business operating system for Nigerian
-                businesses — sell, stock, invoice and report with confidence.
-              </p>
+                <p className="mt-2 max-w-xs text-xs leading-relaxed text-white/50">
+                  {content.footer.tagline}
+                </p>
               <div className="mt-4 space-y-1.5 text-xs text-white/50">
                 <p className="flex items-center gap-2">
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden />

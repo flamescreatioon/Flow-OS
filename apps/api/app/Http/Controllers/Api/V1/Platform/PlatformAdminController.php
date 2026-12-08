@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Platform;
 
+use App\Application\Platform\PlatformAdminInvitationService;
 use App\Application\Platform\PlatformAdminService;
 use App\Enums\PlatformPermission;
 use App\Enums\PlatformRole;
@@ -12,6 +13,7 @@ use App\Http\Requests\Platform\UpdatePlatformAdminRequest;
 use App\Http\Resources\Platform\PlatformAdminResource;
 use App\Models\PlatformAdmin;
 use App\Models\User;
+use App\Notifications\PlatformAccessGrantedNotification;
 use Illuminate\Http\Request;
 use LogicException;
 
@@ -43,20 +45,45 @@ class PlatformAdminController
         );
     }
 
-    public function store(StorePlatformAdminRequest $request, PlatformAdminService $service)
-    {
+    /**
+     * Grant platform access. An existing account is granted immediately and
+     * emailed; an unknown address is invited to set up an account first, so
+     * the grant is only written when the invitation is accepted.
+     */
+    public function store(
+        StorePlatformAdminRequest $request,
+        PlatformAdminService $service,
+        PlatformAdminInvitationService $invitations,
+    ) {
         $this->allow($request, PlatformPermission::AdminsManage);
         $data = $request->validated();
+        $role = PlatformRole::from($data['role']);
 
-        $target = User::query()->where('email', $data['email'])->firstOrFail();
+        $target = User::query()->where('email', $data['email'])->first();
+
+        if ($target === null) {
+            $invitation = $invitations->invite($request->user(), $data['email'], $role, $data['notes'] ?? null);
+
+            return response()->json(['data' => [
+                'status' => 'invited',
+                'email' => $invitation->email,
+                'role' => $invitation->role->value,
+                'expires_at' => $invitation->expires_at->toISOString(),
+            ]], 202);
+        }
 
         try {
-            $admin = $service->grant($request->user(), $target, PlatformRole::from($data['role']), $data['notes'] ?? null);
+            $admin = $service->grant($request->user(), $target, $role, $data['notes'] ?? null);
         } catch (LogicException $exception) {
             abort(422, $exception->getMessage());
         }
 
-        return (new PlatformAdminResource($admin->load(['user', 'grantedBy'])))->response()->setStatusCode(201);
+        $target->notify(new PlatformAccessGrantedNotification($role));
+
+        return response()->json(['data' => [
+            'status' => 'granted',
+            'admin' => new PlatformAdminResource($admin->load(['user', 'grantedBy'])),
+        ]], 201);
     }
 
     public function update(UpdatePlatformAdminRequest $request, PlatformAdmin $platformAdmin, PlatformAdminService $service)

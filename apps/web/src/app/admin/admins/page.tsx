@@ -75,10 +75,18 @@ export default function AdminAdminsPage() {
     setError(null);
     setNotice(null);
     try {
-      await grantAdmin({ email: email.trim(), role, notes: notes.trim() || undefined });
+      const result = await grantAdmin({
+        email: email.trim(),
+        role,
+        notes: notes.trim() || undefined,
+      });
       setEmail('');
       setNotes('');
-      setNotice('Platform access granted.');
+      setNotice(
+        result.status === 'invited'
+          ? `Invitation sent to ${result.email}. Access starts when they accept and set up their account.`
+          : 'Platform access granted. The account has been emailed.',
+      );
       setReloadKey((key) => key + 1);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to grant platform access.');
@@ -134,9 +142,13 @@ export default function AdminAdminsPage() {
         </p>
       )}
 
-      <Card>
-        <CardTitle>Grant platform access</CardTitle>
-        <form onSubmit={submitGrant} className="mt-4 flex flex-wrap items-end gap-2">
+        <Card>
+          <CardTitle>Grant platform access</CardTitle>
+          <p className="mt-1 text-xs text-on-surface-variant">
+            An existing account is granted immediately. An unknown address is emailed
+            an invitation to set up an account first.
+          </p>
+          <form onSubmit={submitGrant} className="mt-4 flex flex-wrap items-end gap-2">
           <label className="flex flex-col gap-1 text-sm text-on-surface-variant">
             Account email
             <Input
