@@ -21,6 +21,12 @@ class EnsureNotInMaintenance
         'api/v1/health',
         'api/v1/auth',
         'api/v1/platform',
+        // The marketing site reads these to decide whether to show the
+        // maintenance screen, so they must answer while it is on.
+        'api/v1/status',
+        'api/v1/landing',
+        // Invited admins must be able to finish setting up their account.
+        'api/v1/platform-invitations',
         'sanctum/csrf-cookie',
     ];
 

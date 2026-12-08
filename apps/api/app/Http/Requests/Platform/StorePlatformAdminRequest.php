@@ -16,7 +16,9 @@ class StorePlatformAdminRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'email', 'max:255', 'exists:users,email'],
+            // The address may not have an account yet: an unknown email is
+            // invited rather than rejected.
+            'email' => ['required', 'email', 'max:255'],
             'role' => ['required', Rule::enum(PlatformRole::class)],
             'notes' => ['nullable', 'string', 'max:1000'],
         ];
