@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Domain\Catalogue\ValueObjects\UnitPrice;
 use App\Enums\GoodsReceiptStatus;
+use App\Enums\SyncResource;
+use App\Models\Concerns\RecordsSyncChanges;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,6 +23,7 @@ use Ramsey\Uuid\Uuid;
 class GoodsReceipt extends Model
 {
     use HasFactory;
+    use RecordsSyncChanges;
 
     protected $table = 'goods_receipts';
 
@@ -94,5 +97,10 @@ class GoodsReceipt extends Model
     public function totalCost(): UnitPrice
     {
         return UnitPrice::of($this->total_cost);
+    }
+
+    public function syncResource(): SyncResource
+    {
+        return SyncResource::GoodsReceipt;
     }
 }

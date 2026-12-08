@@ -4,7 +4,9 @@ namespace App\Models;
 
 use App\Domain\Catalogue\ValueObjects\UnitPrice;
 use App\Enums\InvoiceStatus;
+use App\Enums\SyncResource;
 use App\Enums\TaxMode;
+use App\Models\Concerns\RecordsSyncChanges;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,6 +24,7 @@ use Ramsey\Uuid\Uuid;
 class Invoice extends Model
 {
     use HasFactory;
+    use RecordsSyncChanges;
 
     protected $table = 'invoices';
 
@@ -126,5 +129,10 @@ class Invoice extends Model
     public function taxTotal(): UnitPrice
     {
         return UnitPrice::of($this->tax_total);
+    }
+
+    public function syncResource(): SyncResource
+    {
+        return SyncResource::Invoice;
     }
 }

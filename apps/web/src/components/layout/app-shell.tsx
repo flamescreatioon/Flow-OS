@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { Menu } from 'lucide-react';
 import { OrganizationPicker } from '@/features/organizations/organization-picker';
 import { Sidebar } from '@/components/layout/sidebar';
+import { SyncIndicator } from '@/components/layout/sync-indicator';
+import { PendingWrites } from '@/features/offline/pending-writes';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -25,11 +27,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
           <div className="ml-auto flex items-center gap-3">
+            <SyncIndicator />
             <OrganizationPicker />
           </div>
         </header>
         <main className="flex-1 px-4 py-6 sm:px-8 sm:py-8">
-          <div className="mx-auto w-full max-w-6xl">{children}</div>
+          <div className="mx-auto w-full max-w-6xl space-y-6">
+            <PendingWrites />
+            {children}
+          </div>
         </main>
       </div>
     </div>
