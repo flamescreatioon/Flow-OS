@@ -8,11 +8,18 @@ Each platform uses appropriate local storage for offline-first operation.
 
 | Platform | Primary Storage | Sync Queue | Key-Value | Secure Storage |
 |----------|----------------|------------|-----------|----------------|
-| Web | IndexedDB (Dexie) | IndexedDB | localStorage | N/A |
+| Web | IndexedDB (no wrapper) | IndexedDB | localStorage | N/A |
 | Mobile | SQLite (sqflite) | SQLite | SharedPreferences | FlutterSecureStorage |
 | Desktop | SQLite (EF Core) | SQLite | JSON config | OS Keychain/DPAPI |
 
 ## Web: IndexedDB (Dexie.js)
+
+> Status note (2026-12-07): the shipped web queue (ADR 0034 Phase 2) uses the
+> platform `IndexedDB` API directly from `apps/web/src/lib/outbox/adapter.ts`,
+> so no client dependency was added. Only the outbox is stored — there is no
+> local product/customer/sales read cache yet. The Dexie sketch below is the
+> illustrative target shape for the deferred local-read phase (ADR 0034
+> Phase 3), not implemented code.
 
 ### Schema
 ```typescript

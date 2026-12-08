@@ -15,12 +15,43 @@ export async function listBranches(organizationId: string): Promise<PaginatedRes
   );
 }
 
-export async function createOrganization(input: {
-  name: string;
-  slug: string;
-  timezone?: string;
-  currency?: string;
-}): Promise<Organization> {
-  const body = await api.post<ApiResponse<Organization>>('/organizations', input);
+export async function createOrganization(
+  input: {
+    name: string;
+    slug: string;
+    timezone?: string;
+    currency?: string;
+  },
+  options?: { idempotencyKey?: string },
+): Promise<Organization> {
+  const body = await api.post<ApiResponse<Organization>>(
+    '/organizations',
+    input,
+    options?.idempotencyKey ? { 'Idempotency-Key': options.idempotencyKey } : undefined,
+  );
+  return body.data;
+}
+
+export async function updateOrganization(
+  organizationId: string,
+  input: Partial<
+    Pick<
+      Organization,
+      | 'name'
+      | 'legal_name'
+      | 'registration_number'
+      | 'tax_identification_number'
+      | 'phone'
+      | 'email'
+      | 'country_code'
+      | 'currency_code'
+      | 'timezone'
+    >
+  >,
+): Promise<Organization> {
+  const body = await api.patch<ApiResponse<Organization>>(
+    `/organizations/${organizationId}`,
+    input,
+  );
   return body.data;
 }

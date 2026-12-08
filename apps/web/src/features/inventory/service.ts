@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { uuidv7 } from '@/lib/uuid';
 import type {
   ApiResponse,
   InventoryLocation,
@@ -84,12 +85,12 @@ function query(params: Record<string, string | number | undefined>): string {
 /**
  * A fresh key per write. Repeating a submission with the same key replays
  * the original response instead of recording the operation twice.
+ *
+ * UUIDv7 per ADR 0009: the timestamp prefix keeps operation IDs roughly
+ * ordered without making the client clock an ordering authority.
  */
 export function newIdempotencyKey(): string {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
-    return crypto.randomUUID();
-  }
-  return `key-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return uuidv7();
 }
 
 export async function listInventoryLocations(

@@ -1,12 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import {
-  recordStockCount,
-  type RecordStockCountInput,
-} from '@/features/inventory/service';
+import { submitStockCount } from '@/features/inventory/outbox-writes';
+import type { RecordStockCountInput } from '@/features/inventory/service';
 import { validateCountedQuantity } from '@/features/inventory/stock-input-rules';
 import { toFormErrors, fieldError } from '@/features/auth/form-errors';
+import { useSession } from '@/features/auth/session-context';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -25,7 +25,9 @@ export function RecordCountForm({
   locations,
   onRecorded,
 }: RecordCountFormProps) {
+  const { user } = useSession();
   const [pending, setPending] = useState(false);
+  const [queued, setQueued] = useState(false);
   const [errors, setErrors] = useState<{ form: string | null; fields: Record<string, string[]> }>(
     { form: null, fields: {} },
   );
@@ -64,10 +66,19 @@ export function RecordCountForm({
     };
 
     setPending(true);
+    setQueued(false);
     setErrors({ form: null, fields: {} });
     try {
-      const movement = await recordStockCount(organizationId, input);
-      onRecorded(movement);
+      const outcome = await submitStockCount(
+        { organizationId, userId: user?.id ?? '' },
+        input,
+      );
+      if (outcome.kind === 'queued') {
+        setQueued(true);
+        event.currentTarget.reset();
+        return;
+      }
+      onRecorded(outcome.data);
       event.currentTarget.reset();
     } catch (caught) {
       setErrors(toFormErrors(caught));
@@ -82,6 +93,11 @@ export function RecordCountForm({
         <p role="alert" className="text-sm text-red-600">
           {errors.form}
         </p>
+      ) : null}
+      {queued ? (
+        <Alert variant="info">
+          Saved on this device. The server computes the variance when it syncs.
+        </Alert>
       ) : null}
       <p className="text-xs text-on-surface-variant">
         State what you counted. The server computes the variance against the

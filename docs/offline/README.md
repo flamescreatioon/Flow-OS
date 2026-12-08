@@ -1,6 +1,6 @@
 # Offline Architecture
 
-This directory defines the future synchronization foundation; it does not describe implemented sync endpoints or a production engine.
+This directory defines the synchronization foundation. The push half (the web write queue, ADR 0034) and the pull half (the per-organization change feed, ADR 0044) are implemented; retention, rebootstrap, and the client-side apply loop are not.
 
 - [Principles](offline-first-principles.md): local-first scope and cloud authority.
 - [Local data model](local-data-model.md), [outbox](outbox-pattern.md), [device identity](device-identity.md).

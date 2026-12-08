@@ -20,10 +20,18 @@ use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\MembershipController;
 use App\Http\Controllers\Api\V1\OrganizationController;
+use App\Http\Controllers\Api\V1\Platform\AuditEventController as PlatformAuditEventController;
+use App\Http\Controllers\Api\V1\Platform\OrganizationController as PlatformOrganizationController;
+use App\Http\Controllers\Api\V1\Platform\OverviewController as PlatformOverviewController;
+use App\Http\Controllers\Api\V1\Platform\PlatformAdminController;
+use App\Http\Controllers\Api\V1\Platform\SettingsController as PlatformSettingsController;
+use App\Http\Controllers\Api\V1\Platform\UserController as PlatformUserController;
+use App\Http\Controllers\Api\V1\Platform\WaitlistController as PlatformWaitlistController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\StockController;
 use App\Http\Controllers\Api\V1\SupplierController;
+use App\Http\Controllers\Api\V1\SyncController;
 use App\Http\Controllers\Api\V1\TaxSettingsController;
 use App\Http\Controllers\Api\V1\WaitlistController;
 use Illuminate\Support\Facades\Route;
@@ -81,6 +89,11 @@ Route::prefix('v1')->group(function () {
         Route::get('/organizations/{organization}/roles/{role}', [RoleController::class, 'show']);
         Route::get('/organizations/{organization}/me/permissions', [RoleController::class, 'effective']);
         Route::get('/organizations/{organization}/audit-events', [AuditEventController::class, 'index']);
+
+        // Pull sync (ADR 0044). A read of the organization's own change feed, so
+        // it is not behind `verified-writes`. The cursor decides what is
+        // returned; `sync.pull` decides whether anything is.
+        Route::get('/organizations/{organization}/sync/changes', [SyncController::class, 'changes']);
 
         Route::middleware(['verified-writes'])->group(function () {
             Route::post('/organizations', [OrganizationController::class, 'store'])->middleware('idempotency');
@@ -185,6 +198,40 @@ Route::prefix('v1')->group(function () {
             });
         });
 
+    });
+
+    // Platform administration (ADR 0043). A separate surface that never
+    // establishes tenant context and never bypasses organization scoping.
+    // The `platform` middleware only admits active grants; each controller
+    // then authorizes the specific platform permission, so support can read
+    // while management stays with super admins.
+    Route::prefix('platform')->middleware(['auth:sanctum', 'active-user', 'platform', 'throttle:api-standard'])->group(function () {
+        Route::get('/overview', [PlatformOverviewController::class, 'show']);
+
+        Route::get('/settings', [PlatformSettingsController::class, 'index']);
+        Route::patch('/settings', [PlatformSettingsController::class, 'update']);
+
+        Route::get('/admins', [PlatformAdminController::class, 'index']);
+        Route::post('/admins', [PlatformAdminController::class, 'store']);
+        Route::patch('/admins/{platformAdmin}', [PlatformAdminController::class, 'update']);
+        Route::delete('/admins/{platformAdmin}', [PlatformAdminController::class, 'destroy']);
+
+        Route::get('/organizations', [PlatformOrganizationController::class, 'index']);
+        Route::get('/organizations/{organization}', [PlatformOrganizationController::class, 'show']);
+        Route::post('/organizations/{organization}/suspend', [PlatformOrganizationController::class, 'suspend']);
+        Route::post('/organizations/{organization}/activate', [PlatformOrganizationController::class, 'activate']);
+        Route::post('/organizations/{organization}/close', [PlatformOrganizationController::class, 'close']);
+
+        Route::get('/users', [PlatformUserController::class, 'index']);
+        Route::get('/users/{user}', [PlatformUserController::class, 'show']);
+        Route::post('/users/{user}/suspend', [PlatformUserController::class, 'suspend']);
+        Route::post('/users/{user}/activate', [PlatformUserController::class, 'activate']);
+        Route::post('/users/{user}/disable', [PlatformUserController::class, 'disable']);
+        Route::post('/users/{user}/revoke-sessions', [PlatformUserController::class, 'revokeSessions']);
+        Route::post('/users/{user}/reset-mfa', [PlatformUserController::class, 'resetMfa']);
+
+        Route::get('/audit-events', [PlatformAuditEventController::class, 'index']);
+        Route::get('/waitlist', [PlatformWaitlistController::class, 'index']);
     });
 
     // API routes will be added here

@@ -29,6 +29,7 @@ const testUser = {
   name: 'Ada Obi',
   email: 'ada@example.com',
   status: 'active',
+  platform_role: null,
   email_verified_at: '2026-10-01T00:00:00Z',
   created_at: '2026-10-01T00:00:00Z',
   updated_at: '2026-10-01T00:00:00Z',
@@ -85,19 +86,46 @@ describe('Sidebar', () => {
     meMock.mockResolvedValue(testUser);
   });
 
-  it('shows the profile name, active organization, and navigation tabs', async () => {
-    renderSidebar();
+it('shows the profile name, active organization, and navigation tabs', async () => {
+ renderSidebar();
 
-    expect(
-      await screen.findByRole('link', { name: 'Dashboard' }),
-    ).toHaveAttribute('href', '/dashboard');
-    expect(screen.getByRole('link', { name: 'Organizations' })).toHaveAttribute(
-      'href',
-      '/organizations',
-    );
-    expect(await screen.findByText('Ada Obi')).toBeInTheDocument();
-    expect(await screen.findByText('Acme Trading')).toBeInTheDocument();
-  });
+ const menu = within(
+ await screen.findByRole('navigation', { name: 'Main navigation' }),
+ );
+ expect(menu.getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
+ 'href',
+ '/dashboard',
+ );
+ expect(menu.getByRole('link', { name: 'Organizations' })).toHaveAttribute(
+ 'href',
+ '/organizations',
+ );
+ expect(await screen.findByText('Ada Obi')).toBeInTheDocument();
+ expect(await screen.findByText('Acme Trading')).toBeInTheDocument();
+});
+
+it('shows only the icon rail once collapsed', async () => {
+ window.localStorage.setItem('flowos.sidebarCollapsed', 'true');
+ renderSidebar();
+
+ const rail = within(
+ await screen.findByRole('navigation', { name: 'Module rail' }),
+ );
+ expect(rail.getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
+ 'href',
+ '/dashboard',
+ );
+ expect(rail.getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
+ 'aria-current',
+ 'page',
+ );
+ expect(rail.getByRole('link', { name: 'Inventory' })).not.toHaveAttribute(
+ 'aria-current',
+ );
+ expect(
+ screen.queryByRole('navigation', { name: 'Main navigation' }),
+ ).not.toBeInTheDocument();
+});
 
   it('collapses to the icon rail and persists the choice', async () => {
     renderSidebar();

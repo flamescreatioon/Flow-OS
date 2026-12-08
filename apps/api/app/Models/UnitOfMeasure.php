@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\SyncResource;
+use App\Models\Concerns\RecordsSyncChanges;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,6 +20,7 @@ use Ramsey\Uuid\Uuid;
 class UnitOfMeasure extends Model
 {
     use HasFactory;
+    use RecordsSyncChanges;
 
     protected $table = 'unit_of_measures';
 
@@ -53,5 +56,10 @@ class UnitOfMeasure extends Model
     public function products(): HasMany
     {
         return $this->hasMany(Product::class);
+    }
+
+    public function syncResource(): SyncResource
+    {
+        return SyncResource::UnitOfMeasure;
     }
 }

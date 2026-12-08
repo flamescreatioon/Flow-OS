@@ -1,12 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import {
-  recordStockTransfer,
-  type RecordStockTransferInput,
-} from '@/features/inventory/service';
+import { submitStockTransfer } from '@/features/inventory/outbox-writes';
+import type { RecordStockTransferInput } from '@/features/inventory/service';
 import { validateTransferQuantity } from '@/features/inventory/stock-input-rules';
 import { toFormErrors, fieldError } from '@/features/auth/form-errors';
+import { useSession } from '@/features/auth/session-context';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -25,7 +25,9 @@ export function RecordTransferForm({
   locations,
   onRecorded,
 }: RecordTransferFormProps) {
+  const { user } = useSession();
   const [pending, setPending] = useState(false);
+  const [queued, setQueued] = useState(false);
   const [errors, setErrors] = useState<{ form: string | null; fields: Record<string, string[]> }>(
     { form: null, fields: {} },
   );
@@ -66,10 +68,19 @@ export function RecordTransferForm({
     };
 
     setPending(true);
+    setQueued(false);
     setErrors({ form: null, fields: {} });
     try {
-      const transfer = await recordStockTransfer(organizationId, input);
-      onRecorded(transfer);
+      const outcome = await submitStockTransfer(
+        { organizationId, userId: user?.id ?? '' },
+        input,
+      );
+      if (outcome.kind === 'queued') {
+        setQueued(true);
+        event.currentTarget.reset();
+        return;
+      }
+      onRecorded(outcome.data);
       event.currentTarget.reset();
     } catch (caught) {
       setErrors(toFormErrors(caught));
@@ -84,6 +95,11 @@ export function RecordTransferForm({
         <p role="alert" className="text-sm text-red-600">
           {errors.form}
         </p>
+      ) : null}
+      {queued ? (
+        <Alert variant="info">
+          Saved on this device. Both halves are applied together when it syncs.
+        </Alert>
       ) : null}
       <div className="space-y-1">
         <Label htmlFor="transfer-product">Product</Label>

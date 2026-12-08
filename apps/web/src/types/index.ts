@@ -20,6 +20,8 @@ export interface User {
   email: string;
   status: string;
   email_verified_at: string | null;
+  // Present only on the authenticated account's own representation.
+  platform_role: PlatformRole | null;
   created_at: string;
   updated_at: string;
 }
@@ -312,4 +314,122 @@ export interface DashboardSummary {
     voided: number;
   };
   revenue_by_month: RevenueMonthPoint[];
+}
+
+// ============================================
+// Platform administration (ADR 0043)
+// This surface is separate from organization membership and never grants
+// tenant access. Shapes mirror the Laravel platform resources.
+// ============================================
+
+export type PlatformRole = 'super_admin' | 'support';
+
+export type PlatformAdminStatus = 'active' | 'revoked';
+
+export interface PlatformAdmin {
+  id: string;
+  role: PlatformRole;
+  status: PlatformAdminStatus;
+  notes: string | null;
+  granted_at: string | null;
+  revoked_at: string | null;
+  user?: {
+    id: string;
+    name: string;
+    email: string;
+    status: string;
+  };
+  granted_by?: { id: string; name: string } | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlatformOrganization extends Organization {
+  memberships_count?: number;
+  branches_count?: number;
+  invoices_count?: number;
+}
+
+export interface PlatformUserMembership {
+  id: string;
+  organization_id: string;
+  organization_name: string | null;
+  status: string;
+  joined_at: string | null;
+}
+
+export interface PlatformUser {
+  id: string;
+  name: string;
+  email: string;
+  status: string;
+  email_verified_at: string | null;
+  mfa_enrolled: boolean;
+  platform_role: PlatformRole | null;
+  memberships_count?: number;
+  memberships?: PlatformUserMembership[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlatformAuditEvent {
+  id: string;
+  event_type: string;
+  entity_type: string;
+  entity_id: string | null;
+  organization_id: string | null;
+  metadata: Record<string, unknown>;
+  actor: { id: string; name: string; email: string } | null;
+  created_at: string;
+}
+
+export interface PlatformWaitlistEntry {
+  id: string;
+  email: string;
+  source: string;
+  confirmed_at: string | null;
+  created_at: string;
+}
+
+export interface PlatformSettings {
+  signup_enabled: boolean;
+  waitlist_enabled: boolean;
+  maintenance_mode: boolean;
+  support_email: string | null;
+  announcement: string | null;
+}
+
+export interface PlatformOverview {
+  organizations: {
+    total: number;
+    active: number;
+    suspended: number;
+    closed: number;
+    created_last_7_days: number;
+  };
+  users: {
+    total: number;
+    active: number;
+    suspended: number;
+    disabled: number;
+    created_last_7_days: number;
+  };
+  memberships: { active: number };
+  invoices: { total: number; issued: number };
+  waitlist: { total: number; created_last_7_days: number };
+  platform_admins: { active: number; super_admins: number };
+  recent_organizations: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    status: string;
+    created_at: string;
+  }>;
+  recent_users: Array<{
+    id: string;
+    name: string;
+    email: string;
+    status: string;
+    created_at: string;
+  }>;
 }

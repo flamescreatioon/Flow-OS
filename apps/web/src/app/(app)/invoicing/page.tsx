@@ -4,16 +4,19 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   getTaxSettings,
-  issueInvoice,
   listCustomers,
   listInvoices,
-  sendInvoice,
   updateTaxSettings,
-  voidInvoice,
   type UpdateTaxSettingsInput,
 } from '@/features/invoicing/service';
+import {
+  submitInvoiceIssue,
+  submitInvoiceSend,
+  submitInvoiceVoid,
+} from '@/features/invoicing/outbox-writes';
 import { listProducts } from '@/features/catalogue/service';
 import { useActiveOrganization } from '@/features/organizations/active-organization-context';
+import { useSession } from '@/features/auth/session-context';
 import { InvoiceForm } from '@/features/invoicing/invoice-form';
 import { isCanonicalDecimal } from '@/utils/decimal';
 import { Badge } from '@/components/ui/badge';
@@ -41,6 +44,7 @@ const STATUS_TONES: Record<InvoiceStatus, 'success' | 'neutral' | 'warning'> = {
 
 export default function InvoicingPage() {
   const { activeOrganization } = useActiveOrganization();
+  const { user } = useSession();
   const organizationId = activeOrganization?.id;
 
   const [invoices, setInvoices] = useState<PaginatedResponse<Invoice>>(EMPTY_INVOICES);
@@ -55,6 +59,7 @@ export default function InvoicingPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [rowError, setRowError] = useState<string | null>(null);
+  const [rowNotice, setRowNotice] = useState<string | null>(null);
   const [rowBusy, setRowBusy] = useState<string | null>(null);
 
   useEffect(() => {
@@ -148,17 +153,30 @@ export default function InvoicingPage() {
   async function actionInvoice(invoice: Invoice, action: 'issue' | 'void' | 'send'): Promise<void> {
     if (!organizationId) return;
     setRowError(null);
+    setRowNotice(null);
     setRowBusy(`${invoice.id}:${action}`);
+    const context = { organizationId, userId: user?.id ?? '' };
     try {
       if (action === 'issue') {
-        const updated = await issueInvoice(organizationId, invoice.id);
-        replaceInvoice(updated);
+        const outcome = await submitInvoiceIssue(context, invoice.id);
+        if (outcome.kind === 'queued') {
+          setRowNotice('Issuing is queued and will complete when the connection returns.');
+        } else {
+          replaceInvoice(outcome.data);
+        }
       } else if (action === 'void') {
-        const updated = await voidInvoice(organizationId, invoice.id);
-        replaceInvoice(updated);
+        const outcome = await submitInvoiceVoid(context, invoice.id);
+        if (outcome.kind === 'queued') {
+          setRowNotice('Voiding is queued and will complete when the connection returns.');
+        } else {
+          replaceInvoice(outcome.data);
+        }
       } else {
         // The recipient defaults from the attached customer on the server.
-        await sendInvoice(organizationId, invoice.id, 'email');
+        const outcome = await submitInvoiceSend(context, invoice.id, 'email');
+        if (outcome.kind === 'queued') {
+          setRowNotice('Sending is queued and will complete when the connection returns.');
+        }
       }
     } catch {
       setRowError(
@@ -232,6 +250,11 @@ export default function InvoicingPage() {
         {rowError && (
           <p role="alert" className="text-sm text-red-600">
             {rowError}
+          </p>
+        )}
+        {rowNotice && (
+          <p role="status" className="text-sm text-on-surface-variant">
+            {rowNotice}
           </p>
         )}
 

@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Psr\Log\LogLevel;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 class Handler extends ExceptionHandler
@@ -88,6 +89,23 @@ class Handler extends ExceptionHandler
                 return $this->apiError($request, ['error' => ['code' => 'RATE_LIMITED', 'message' => 'Too many requests.']], 429);
             }
 
+            // Explicit aborts (403/404/422/503) must keep their status code in
+            // every environment; without this they fall through to the generic
+            // 500 below when debug is off.
+            if ($e instanceof HttpExceptionInterface) {
+                $message = $e->getMessage() !== '' ? $e->getMessage() : 'Request failed.';
+
+                // Keep the top-level message that Laravel's default renderer
+                // produced, and add the structured envelope alongside it.
+                return $this->apiError($request, [
+                    'message' => $message,
+                    'error' => [
+                        'code' => $this->httpErrorCode($e->getStatusCode()),
+                        'message' => $message,
+                    ],
+                ], $e->getStatusCode());
+            }
+
             if (! config('app.debug')) {
                 return $this->apiError($request, ['error' => ['code' => 'INTERNAL_ERROR', 'message' => 'An unexpected error occurred.']], 500);
             }
@@ -108,5 +126,21 @@ class Handler extends ExceptionHandler
         }
 
         return $response;
+    }
+
+    private function httpErrorCode(int $status): string
+    {
+        return match ($status) {
+            400 => 'BAD_REQUEST',
+            401 => 'UNAUTHENTICATED',
+            403 => 'FORBIDDEN',
+            404 => 'RESOURCE_NOT_FOUND',
+            405 => 'METHOD_NOT_ALLOWED',
+            409 => 'CONFLICT',
+            422 => 'UNPROCESSABLE_ENTITY',
+            429 => 'RATE_LIMITED',
+            503 => 'SERVICE_UNAVAILABLE',
+            default => 'HTTP_ERROR',
+        };
     }
 }

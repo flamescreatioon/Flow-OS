@@ -8,10 +8,11 @@ info:
     **Implementation status:** `GET /health`, Authentication (Sanctum session + personal access tokens,
     registration, password reset, email verification), Organization lifecycle, Branch management,
     Organization invitations/memberships, Organization-scoped RBAC, Devices, Audit events,
-    Catalogue (products, categories, units of measure), and Inventory (locations, stock movements,
-    balances, counts, transfers) are implemented in this repository. This contract describes deployed
-    endpoints only: organization deletion and platform user administration are not part of the API
-    and are not described here.
+    Catalogue (products, categories, units of measure), Inventory (locations, stock movements,
+    balances, counts, transfers), Purchasing (suppliers, goods receipts), Invoicing (customers,
+    invoices, tax settings), and the pull-sync change feed are implemented in this repository. This
+    contract describes deployed endpoints only: organization deletion and platform user
+    administration are not part of the API and are not described here.
 
     ## Authentication
 
@@ -38,10 +39,14 @@ info:
 
     ## Offline-First
 
-    Offline synchronization is planned architecture, not an implemented API contract.
-    - Synchronized records will use UUIDv7 identities.
-    - Future sync operations will be idempotent and use opaque cursors.
-    - Conflict resolution will be domain-specific; universal last-write-wins is not used.
+    The pull half of offline synchronization is implemented as a per-organization change feed
+    (ADR 0044): `GET /organizations/{organization}/sync/changes` returns changes after an opaque
+    cursor. The push half is the client write queue (ADR 0034), which replays idempotent writes.
+
+    - Synchronized records use UUIDv7 identities.
+    - Sync operations are idempotent and use opaque cursors; a client never constructs one.
+    - Conflict resolution is domain-specific; universal last-write-wins is not used.
+    - Retention, rebootstrap, and the client-side apply loop are not implemented yet.
 
     ## Rate Limiting
 
@@ -1612,6 +1617,49 @@ paths:
       security: [{ bearerAuth: [] }]
       responses: { '200': { description: Dashboard summary, content: { application/json: { schema: { $ref: '#/components/schemas/DashboardSummaryResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '404': { $ref: '#/components/responses/NotFound' }, '429': { $ref: '#/components/responses/RateLimited' } }
 
+  /organizations/{organization}/sync/changes:
+    parameters: [{ $ref: '#/components/parameters/NestedOrganizationId' }]
+    get:
+      operationId: pullSyncChanges
+      summary: Pull the organization's change feed
+      description: |
+        Requires the `sync.pull` permission. Returns the changes recorded after the supplied opaque
+        cursor, in ascending `sequence` order, bounded by `limit` (ADR 0044).
+
+        The cursor is server-issued and opaque: a client stores it and returns it unchanged, and never
+        constructs, sorts, or edits one. Ordering is the per-organization `sequence`, never a
+        timestamp. A cursor that is malformed, belongs to another organization, or points past the
+        current head is refused with `409 REBASE_REQUIRED`; the client must protect unsynced outbox
+        work, rebootstrap the scope, and resume incremental pull rather than skip the gap.
+
+        `operation: deleted` is a tombstone: the resource no longer exists, so the client removes or
+        hides it instead of looking it up. Sending `X-Device-ID` records the pull against that device
+        for accountability; it never affects what is returned.
+      tags: [Sync]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: cursor, in: query, description: Opaque cursor from a previous response. Omit to start from the beginning of the retained feed., schema: { type: string, maxLength: 512 } }
+        - { name: limit, in: query, description: Maximum changes to return., schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+        - { name: resource, in: query, description: Restrict the feed to one resource family., schema: { $ref: '#/components/schemas/SyncResource' } }
+        - { name: X-Device-ID, in: header, description: Optional device identity recorded as sync progress., schema: { $ref: '#/components/schemas/UUID' } }
+      responses:
+        '200':
+          description: A bounded batch of changes and the next cursor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncChangesResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: The cursor cannot be used; the client must rebootstrap
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RebaseRequiredError'
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1749,6 +1797,74 @@ components:
       type: string
       format: uuid
       example: "018f4c8e-7b3d-7c8a-9f4e-1a2b3c4d5e6f"
+
+    SyncResource:
+      type: string
+      description: A resource family a client can apply from the change feed.
+      enum: [product, category, unit_of_measure, inventory_location, supplier, customer, goods_receipt, invoice, tax_settings]
+
+    SyncOperation:
+      type: string
+      description: |
+        `deleted` is a tombstone: the resource no longer exists, so the client removes or hides it
+        rather than looking it up.
+      enum: [created, updated, deleted]
+
+    SyncChange:
+      type: object
+      required: [sequence, resource, resource_id, operation, payload, recorded_at]
+      properties:
+        sequence:
+          type: integer
+          description: Monotonic within the organization. The only ordering authority.
+          example: 42
+        resource:
+          $ref: '#/components/schemas/SyncResource'
+        resource_id:
+          $ref: '#/components/schemas/UUID'
+        operation:
+          $ref: '#/components/schemas/SyncOperation'
+        payload:
+          type: object
+          nullable: true
+          description: The resource's current state. `null` for a tombstone.
+          additionalProperties: true
+        recorded_at:
+          type: string
+          format: date-time
+          example: "2026-12-08T09:15:00Z"
+
+    SyncChangesResponse:
+      type: object
+      required: [data, next_cursor, has_more]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncChange'
+        next_cursor:
+          type: string
+          description: Opaque. Store it and return it unchanged; never construct or edit one.
+          example: "eyJvIjoiMDE4ZjRjOGUtN2IzZC03YzhhLTlmNGUtMWEyYjNjNGQ1ZTZmIiwicyI6NDJ9"
+        has_more:
+          type: boolean
+          description: Whether another page is available at `next_cursor`.
+          example: false
+
+    RebaseRequiredError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum: [REBASE_REQUIRED]
+            message:
+              type: string
+              example: The cursor belongs to another organization.
 
     UserStatus:
       type: string

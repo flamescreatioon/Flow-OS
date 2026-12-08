@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Domain\Catalogue\ValueObjects\UnitPrice;
+use App\Enums\SyncResource;
 use App\Enums\TaxMode;
+use App\Models\Concerns\RecordsSyncChanges;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,6 +20,7 @@ use Ramsey\Uuid\Uuid;
 class TaxSetting extends Model
 {
     use HasFactory;
+    use RecordsSyncChanges;
 
     protected $table = 'tax_settings';
 
@@ -58,5 +61,10 @@ class TaxSetting extends Model
     public function rate(): ?UnitPrice
     {
         return $this->tax_rate_percent === null ? null : UnitPrice::of($this->tax_rate_percent);
+    }
+
+    public function syncResource(): SyncResource
+    {
+        return SyncResource::TaxSettings;
     }
 }

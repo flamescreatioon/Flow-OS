@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\SyncResource;
+use App\Models\Concerns\RecordsSyncChanges;
 use App\Models\Concerns\Searchable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -18,6 +20,7 @@ use Ramsey\Uuid\Uuid;
 class InventoryLocation extends Model
 {
     use HasFactory;
+    use RecordsSyncChanges;
     use Searchable;
 
     protected $table = 'inventory_locations';
@@ -69,5 +72,10 @@ class InventoryLocation extends Model
     public function isArchived(): bool
     {
         return $this->archived_at !== null;
+    }
+
+    public function syncResource(): SyncResource
+    {
+        return SyncResource::InventoryLocation;
     }
 }
