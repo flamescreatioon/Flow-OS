@@ -16,6 +16,9 @@ class PlatformUserResource extends JsonResource
             'status' => $this->status?->value,
             'email_verified_at' => $this->email_verified_at?->toISOString(),
             'mfa_enrolled' => $this->hasMfaEnrolled(),
+            // The back office must not offer destructive actions on the
+            // operator's own account; the API rejects them either way.
+            'is_self' => $request->user()?->getKey() === $this->id,
             'platform_role' => $this->whenLoaded(
                 'platformAdmin',
                 fn () => $this->platformAdmin?->isActive() ? $this->platformAdmin->role->value : null,

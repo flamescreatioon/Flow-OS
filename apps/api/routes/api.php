@@ -24,10 +24,12 @@ use App\Http\Controllers\Api\V1\Platform\AuditEventController as PlatformAuditEv
 use App\Http\Controllers\Api\V1\Platform\OrganizationController as PlatformOrganizationController;
 use App\Http\Controllers\Api\V1\Platform\OverviewController as PlatformOverviewController;
 use App\Http\Controllers\Api\V1\Platform\PlatformAdminController;
+use App\Http\Controllers\Api\V1\Platform\PlatformInvitationController;
 use App\Http\Controllers\Api\V1\Platform\SettingsController as PlatformSettingsController;
 use App\Http\Controllers\Api\V1\Platform\UserController as PlatformUserController;
 use App\Http\Controllers\Api\V1\Platform\WaitlistController as PlatformWaitlistController;
 use App\Http\Controllers\Api\V1\ProductController;
+use App\Http\Controllers\Api\V1\PublicController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\StockController;
 use App\Http\Controllers\Api\V1\SupplierController;
@@ -57,6 +59,16 @@ Route::prefix('v1')->group(function () {
     // Public landing-page newsletter signup. No auth, no tenant scope.
     // Throttled as a public write endpoint; idempotent on email.
     Route::post('/waitlist', [WaitlistController::class, 'store'])->middleware('throttle:6,1');
+
+    // Public reads for the marketing site. `status` is how the site learns
+    // that maintenance mode is on, so both stay reachable while it is.
+    Route::get('/status', [PublicController::class, 'status']);
+    Route::get('/landing', [PublicController::class, 'landing']);
+
+    // Emailed platform-admin invitation link. The recipient has no session
+    // yet, so these sit outside the authenticated group.
+    Route::get('/platform-invitations/{token}', [PlatformInvitationController::class, 'show'])->middleware('throttle:6,1');
+    Route::post('/platform-invitations/{token}/accept', [PlatformInvitationController::class, 'accept'])->middleware('throttle:6,1');
 
     Route::middleware(['auth:sanctum', 'active-user', 'throttle:api-standard'])->group(function () {
         Route::get('/auth/me', CurrentUserController::class);
@@ -201,6 +213,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/overview', [PlatformOverviewController::class, 'show']);
 
         Route::get('/organizations', [PlatformOrganizationController::class, 'index']);
+        Route::post('/organizations', [PlatformOrganizationController::class, 'store']);
         Route::get('/organizations/{organization}', [PlatformOrganizationController::class, 'show']);
         Route::post('/organizations/{organization}/suspend', [PlatformOrganizationController::class, 'suspend']);
         Route::post('/organizations/{organization}/activate', [PlatformOrganizationController::class, 'activate']);

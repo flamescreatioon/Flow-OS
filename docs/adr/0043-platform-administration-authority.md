@@ -81,3 +81,11 @@ The platform also needs a small set of global switches (signup, waitlist, mainte
 ## Supersedes / Superseded By
 
 - Extends ADR 0023 and ADR 0030 with a second, disjoint authority. Does not supersede either: organization RBAC remains the only authority inside a tenant.
+
+## Amendments
+
+- **Invitations.** Granting access to an address with no account creates a `platform_admin_invitations` row and emails a single-use, 7-day link; the grant is written only on acceptance. Only the token hash is stored. This keeps the "no grant without an account" invariant while letting an operator onboard someone who has never signed up.
+- **Self-protection.** An operator cannot suspend or disable their own account, matching the existing self-revocation rule. The back office hides the controls; the API rejects them.
+- **Organisation creation.** `POST /api/v1/platform/organizations` creates a tenant on a customer's behalf and requires an existing account to hold the owner role, so no organisation is created without an owner.
+- **Maintenance covers the marketing site.** `GET /api/v1/status` is exempt from `EnsureNotInMaintenance` and is how the web app decides to render the maintenance screen instead of the landing page or the tenant app. The back office stays reachable.
+- **Landing page CMS.** `landing_content` is a `platform_settings` key holding operator overrides for the marketing copy, merged over shipped defaults by `LandingContentService` and served publicly at `GET /api/v1/landing`.

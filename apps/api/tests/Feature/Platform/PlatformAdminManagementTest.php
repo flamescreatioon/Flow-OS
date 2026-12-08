@@ -5,6 +5,9 @@ namespace Tests\Feature\Platform;
 use App\Enums\PlatformRole;
 use App\Models\PlatformAdmin;
 use App\Models\User;
+use App\Notifications\PlatformAccessGrantedNotification;
+use App\Notifications\PlatformAdminInvitationNotification;
+use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\WithPlatformAdmin;
 use Tests\TestCase;
@@ -24,6 +27,7 @@ class PlatformAdminManagementTest extends TestCase
 
     public function test_super_admin_grants_platform_access_by_email(): void
     {
+        Notification::fake();
         $this->actingAsSuperAdmin();
         $target = User::factory()->create(['email' => 'ops@flowos.ng']);
 
@@ -33,8 +37,9 @@ class PlatformAdminManagementTest extends TestCase
             'notes' => 'Support rotation',
         ])
             ->assertCreated()
-            ->assertJsonPath('data.role', 'support')
-            ->assertJsonPath('data.user.email', 'ops@flowos.ng');
+            ->assertJsonPath('data.status', 'granted')
+            ->assertJsonPath('data.admin.role', 'support')
+            ->assertJsonPath('data.admin.user.email', 'ops@flowos.ng');
 
         $this->assertDatabaseHas('platform_admins', [
             'user_id' => $target->id,
@@ -42,6 +47,8 @@ class PlatformAdminManagementTest extends TestCase
             'status' => 'active',
         ]);
         $this->assertDatabaseHas('platform_audit_events', ['event_type' => 'platform.admin.granted']);
+
+        Notification::assertSentTo($target, PlatformAccessGrantedNotification::class);
     }
 
     public function test_duplicate_grant_is_rejected(): void
@@ -56,14 +63,29 @@ class PlatformAdminManagementTest extends TestCase
         ])->assertStatus(422);
     }
 
-    public function test_unknown_email_is_a_validation_error(): void
+    public function test_unknown_email_is_invited_instead_of_rejected(): void
     {
+        Notification::fake();
         $this->actingAsSuperAdmin();
 
         $this->postJson('/api/v1/platform/admins', [
             'email' => 'nobody@flowos.ng',
             'role' => 'support',
-        ])->assertStatus(422)->assertJsonPath('error.code', 'VALIDATION_ERROR');
+        ])
+            ->assertStatus(202)
+            ->assertJsonPath('data.status', 'invited')
+            ->assertJsonPath('data.email', 'nobody@flowos.ng')
+            ->assertJsonPath('data.role', 'support');
+
+        $this->assertDatabaseHas('platform_admin_invitations', [
+            'email' => 'nobody@flowos.ng',
+            'role' => 'support',
+            'accepted_at' => null,
+        ]);
+        $this->assertDatabaseMissing('platform_admins', ['role' => 'support']);
+        $this->assertDatabaseHas('platform_audit_events', ['event_type' => 'platform.admin.invited']);
+
+        Notification::assertSentOnDemand(PlatformAdminInvitationNotification::class);
     }
 
     public function test_role_can_be_changed(): void
