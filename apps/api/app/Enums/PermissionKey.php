@@ -50,6 +50,9 @@ enum PermissionKey: string
     case InvoiceVoid = 'invoice.void';
     case InvoiceSend = 'invoice.send';
     case InvoiceManage = 'invoice.manage';
+    // Read capability over the organization's own change feed (ADR 0044). It
+    // grants nothing the corresponding *.view permissions do not already grant.
+    case SyncPull = 'sync.pull';
 
     public static function keys(): array
     {

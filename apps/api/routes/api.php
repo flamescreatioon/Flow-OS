@@ -33,6 +33,7 @@ use App\Http\Controllers\Api\V1\PublicController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\StockController;
 use App\Http\Controllers\Api\V1\SupplierController;
+use App\Http\Controllers\Api\V1\SyncController;
 use App\Http\Controllers\Api\V1\TaxSettingsController;
 use App\Http\Controllers\Api\V1\WaitlistController;
 use Illuminate\Support\Facades\Route;
@@ -190,6 +191,11 @@ Route::prefix('v1')->group(function () {
             Route::get('/invoices/{invoice}/deliveries', [InvoiceController::class, 'deliveries']);
             Route::get('/tax-settings', [TaxSettingsController::class, 'show']);
             Route::get('/dashboard-summary', [DashboardSummaryController::class, 'show']);
+
+            // Pull sync (ADR 0044). A read of the organization's own change
+            // feed, so it is not behind `verified-writes`. The cursor decides
+            // what is returned; `sync.pull` decides whether anything is.
+            Route::get('/sync/changes', [SyncController::class, 'changes']);
 
             Route::middleware(['verified-writes'])->group(function () {
                 Route::post('/customers', [CustomerController::class, 'store']);

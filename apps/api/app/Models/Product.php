@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Domain\Catalogue\ValueObjects\UnitPrice;
 use App\Enums\ProductType;
+use App\Enums\SyncResource;
+use App\Models\Concerns\RecordsSyncChanges;
 use App\Models\Concerns\Searchable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -20,6 +22,7 @@ use Ramsey\Uuid\Uuid;
 class Product extends Model
 {
     use HasFactory;
+    use RecordsSyncChanges;
     use Searchable;
 
     protected $table = 'products';
@@ -95,5 +98,10 @@ class Product extends Model
     public function unitPrice(): UnitPrice
     {
         return UnitPrice::of($this->price);
+    }
+
+    public function syncResource(): SyncResource
+    {
+        return SyncResource::Product;
     }
 }

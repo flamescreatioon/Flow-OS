@@ -1,13 +1,17 @@
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { RecordReceiptForm } from '@/features/purchasing/record-receipt-form';
-import * as purchasingService from '@/features/purchasing/service';
+import * as outboxWrites from '@/features/purchasing/outbox-writes';
 import type { GoodsReceiptLine, Product, InventoryLocation, Supplier } from '@/types';
 
-jest.mock('@/features/purchasing/service', () => ({
-  recordGoodsReceipt: jest.fn(),
+jest.mock('@/features/purchasing/outbox-writes', () => ({
+  submitGoodsReceipt: jest.fn(),
 }));
 
-const recordGoodsReceiptMock = jest.mocked(purchasingService.recordGoodsReceipt);
+jest.mock('@/features/auth/session-context', () => ({
+  useSession: () => ({ status: 'authenticated', user: { id: 'user-1' } }),
+}));
+
+const submitGoodsReceiptMock = jest.mocked(outboxWrites.submitGoodsReceipt);
 
 const products: Product[] = [
   {
@@ -106,7 +110,7 @@ async function fillFirstLine(quantity: string, unitCost: string): Promise<void> 
 
 describe('RecordReceiptForm', () => {
   beforeEach(() => {
-    recordGoodsReceiptMock.mockReset();
+    submitGoodsReceiptMock.mockReset();
   });
 
   it('validates the quantity before calling the API', async () => {
@@ -119,7 +123,7 @@ describe('RecordReceiptForm', () => {
     });
 
     expect(screen.getByText(/at most 3 places/i)).toBeInTheDocument();
-    expect(recordGoodsReceiptMock).not.toHaveBeenCalled();
+    expect(submitGoodsReceiptMock).not.toHaveBeenCalled();
   });
 
   it('rejects a negative unit cost before calling the API', async () => {
@@ -132,7 +136,7 @@ describe('RecordReceiptForm', () => {
     });
 
     expect(screen.getByText(/unit cost must not be negative/i)).toBeInTheDocument();
-    expect(recordGoodsReceiptMock).not.toHaveBeenCalled();
+    expect(submitGoodsReceiptMock).not.toHaveBeenCalled();
   });
 
   it('rejects a line without a product before calling the API', async () => {
@@ -146,12 +150,16 @@ describe('RecordReceiptForm', () => {
     });
 
     expect(screen.getByText(/choose a product/i)).toBeInTheDocument();
-    expect(recordGoodsReceiptMock).not.toHaveBeenCalled();
+    expect(submitGoodsReceiptMock).not.toHaveBeenCalled();
   });
 
   it('records a receipt with supplier and lines, then resets the form', async () => {
     const onRecorded = jest.fn();
-    recordGoodsReceiptMock.mockResolvedValue(recordedReceipt);
+    submitGoodsReceiptMock.mockResolvedValue({
+      kind: 'applied',
+      operationId: 'op-1',
+      data: recordedReceipt,
+    });
     renderForm(onRecorded);
 
     fireEvent.change(screen.getByLabelText('Supplier (optional)'), {
@@ -164,9 +172,9 @@ describe('RecordReceiptForm', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Record receipt' }));
     });
 
-    expect(recordGoodsReceiptMock).toHaveBeenCalledTimes(1);
-    const [organizationId, input] = recordGoodsReceiptMock.mock.calls[0];
-    expect(organizationId).toBe('org-1');
+    expect(submitGoodsReceiptMock).toHaveBeenCalledTimes(1);
+    const [context, input] = submitGoodsReceiptMock.mock.calls[0];
+    expect(context).toEqual({ organizationId: 'org-1', userId: 'user-1' });
     expect(input.supplier_id).toBe('supplier-1');
     expect(input.location_id).toBe('location-1');
     expect(input.lines).toEqual([
@@ -178,8 +186,25 @@ describe('RecordReceiptForm', () => {
     expect(screen.getByLabelText('Quantity (line 1)')).toHaveValue('');
   });
 
-  it('adds a line row and submits both lines', async () => {
-    renderForm();
+  it('tells the user the receipt is saved locally when it is queued', async () => {
+    const onRecorded = jest.fn();
+    submitGoodsReceiptMock.mockResolvedValue({ kind: 'queued', operationId: 'op-1' });
+    renderForm(onRecorded);
+
+    fireEvent.change(screen.getByLabelText('Location'), { target: { value: 'location-1' } });
+    await fillFirstLine('10.000', '1500.0000');
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Record receipt' }));
+    });
+
+    expect(screen.getByText(/saved on this device/i)).toBeInTheDocument();
+    expect(onRecorded).not.toHaveBeenCalled();
+    // The form is ready for the next receipt rather than holding the queued one.
+    expect(screen.getByLabelText('Quantity (line 1)')).toHaveValue('');
+  });
+
+  it('adds a line row and submits both lines', async () => {    renderForm();
 
     fireEvent.click(screen.getByRole('button', { name: 'Add line' }));
     expect(screen.getByLabelText('Quantity (line 2)')).toBeInTheDocument();
@@ -193,7 +218,7 @@ describe('RecordReceiptForm', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Record receipt' }));
     });
 
-    expect(recordGoodsReceiptMock.mock.calls[0][1].lines).toHaveLength(2);
+    expect(submitGoodsReceiptMock.mock.calls[0][1].lines).toHaveLength(2);
   });
 
   it('removes a line row', () => {

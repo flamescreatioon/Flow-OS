@@ -1,14 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import {
-  recordGoodsReceipt,
-  type RecordGoodsReceiptInput,
-  type RecordGoodsReceiptLineInput,
+import { submitGoodsReceipt } from '@/features/purchasing/outbox-writes';
+import type {
+  RecordGoodsReceiptInput,
+  RecordGoodsReceiptLineInput,
 } from '@/features/purchasing/service';
 import { validateMovementQuantity } from '@/features/inventory/stock-input-rules';
 import { isCanonicalDecimal } from '@/utils/decimal';
 import { toFormErrors, fieldError } from '@/features/auth/form-errors';
+import { useSession } from '@/features/auth/session-context';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -47,7 +49,9 @@ export function RecordReceiptForm({
   suppliers,
   onRecorded,
 }: RecordReceiptFormProps) {
+  const { user } = useSession();
   const [pending, setPending] = useState(false);
+  const [queued, setQueued] = useState(false);
   const [lines, setLines] = useState<ReceiptLineDraft[]>(() => [newLine()]);
   const [errors, setErrors] = useState<{ form: string | null; fields: Record<string, string[]> }>(
     { form: null, fields: {} },
@@ -115,11 +119,20 @@ export function RecordReceiptForm({
     };
 
     setPending(true);
+    setQueued(false);
     setErrors({ form: null, fields: {} });
     try {
-      const receipt = await recordGoodsReceipt(organizationId, input);
+      const outcome = await submitGoodsReceipt(
+        { organizationId, userId: user?.id ?? '' },
+        input,
+      );
       setLines([newLine()]);
-      onRecorded(receipt);
+      if (outcome.kind === 'queued') {
+        setQueued(true);
+        event.currentTarget.reset();
+        return;
+      }
+      onRecorded(outcome.data);
       event.currentTarget.reset();
     } catch (caught) {
       setErrors(toFormErrors(caught));
@@ -137,6 +150,12 @@ export function RecordReceiptForm({
         <p role="alert" className="text-sm text-red-600">
           {errors.form}
         </p>
+      ) : null}
+      {queued ? (
+        <Alert variant="info">
+          Saved on this device. The receipt and its stock movements are applied
+          together when it syncs.
+        </Alert>
       ) : null}
       <div className="space-y-1">
         <Label htmlFor="receipt-supplier">Supplier (optional)</Label>
