@@ -1,7 +1,11 @@
 # Sales and POS Domain
 
-**Status: PLANNED.** Sales owns Sale, SaleLine, Discount, tax snapshots, and SalesReturn. POS is a sales workflow/channel, not a separate accounting bounded context. POS sale finalization may request Inventory and Payments effects, then emit later accounting posting inputs.
+**Status: PARTIALLY IMPLEMENTED (POS foundation ADR 0040, sale returns ADR 0041).** Sales owns Sale, SaleLine, Discount, tax snapshots, SaleReturn, and SaleReturnLine. POS is a sales workflow/channel, not a separate accounting bounded context. POS sale finalization may request Inventory and Payments effects, then emit later accounting posting inputs.
 
 Finalized sales snapshot product reference/description, quantity, unit price, discount, tax, currency, and totals. Catalogue changes never rewrite historical economics. Lifecycle direction is draft, finalized/completed, voided, and returned/refunded; finalized sales are not casually deleted or edited.
 
-Future POS cash sessions/tills sit at the Salesâ€“Finance boundary. A sale may be unpaid, partly paid, or settled through several payments.
+Future POS cash sessions/tills sit at the Sales–Finance boundary. A sale may be unpaid, partly paid, or settled through several payments.
+
+**Implemented so far (ADR 0040):** finalized-on-creation POS sales (`SALE-000001`, `document_sequences`) with snapshot lines priced from the catalogue by the server, org tax snapshot, the shared declared calculation, single tender + change, walk-in or attached customer, one `sale` movement per stocked line through `StockMovementService`, terminal void via correcting `return` movements, `sale.view/create/void` permissions, the web POS terminal/history/receipt surface, and POS sales aggregates on the dashboard. The terminal also holds the current cart as a labelled ticket and resumes or discards parked tickets; these are browser-session conveniences, not sales records, and nothing is persisted server-side until a sale completes.
+
+**Implemented so far (ADR 0041):** append-only partial/full returns against a finalized sale (`SRT-000001`). The client states line quantities only; the server derives the remaining returnable quantity, prorates the refunded line amount, discount, and tax with the declared half-up rounding, records `sale_returns` + `sale_return_lines`, and gives each stocked line's stock back through a `return` movement at the sale's location. A voided sale cannot be returned and a sale with returns cannot be voided. Refunds record a method and a server-authored amount (no allocation ledger yet); the sale detail API/page embed the returns, and the dashboard reports net sales plus `returns_total`. Drafts, till sessions, exchanges, store credit, and multi-tender settlement remain future.

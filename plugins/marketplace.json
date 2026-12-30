@@ -1,0 +1,13 @@
+{
+  "name": "dev-flow-os",
+  "plugins": [
+    {
+      "name": "fusion-360",
+      "source": "./fusion-360",
+      "version": "0.1.0",
+      "description": "Drive Autodesk Fusion 360 from ZCode: inspect the active design, sketch and extrude, set parameters, capture viewport screenshots, and export STEP/STL through a local Fusion add-in bridge.",
+      "displayName": "Fusion 360",
+      "category": "productivity"
+    }
+  ]
+}

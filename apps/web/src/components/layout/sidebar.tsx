@@ -34,6 +34,8 @@ interface NavLink {
   label: string;
   href: string;
   icon: LucideIcon;
+  /** When set, the link is active for any path under this prefix. */
+  activePrefix?: string;
 }
 
 interface UpcomingLink {
@@ -43,11 +45,19 @@ interface UpcomingLink {
 
 const workspaceLinks: NavLink[] = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+  { label: 'POS', href: '/pos', icon: ShoppingCart, activePrefix: '/pos' },
   { label: 'Catalogue', href: '/catalogue', icon: Package },
   { label: 'Inventory', href: '/inventory', icon: Boxes },
   { label: 'Purchasing', href: '/purchasing', icon: Truck },
   { label: 'Invoicing', href: '/invoicing', icon: ReceiptText },
+  { label: 'Expenses', href: '/expenses', icon: Wallet },
   { label: 'Organizations', href: '/organizations', icon: Building2 },
+  {
+    label: 'Administration',
+    href: '/administration',
+    icon: ShieldCheck,
+    activePrefix: '/administration',
+  },
 ];
 
 const platformLink: NavLink = {

@@ -105,6 +105,12 @@ class TenantMiddleware
 
     protected function extractSubdomain(string $domain): ?string
     {
+        // An IP host has no subdomain; its dotted segments must not be
+        // mistaken for one (e.g. 127.0.0.1 would otherwise resolve "127").
+        if (filter_var($domain, FILTER_VALIDATE_IP)) {
+            return null;
+        }
+
         $parts = explode('.', $domain);
         if (count($parts) > 2) {
             return $parts[0];

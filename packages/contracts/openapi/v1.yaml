@@ -1268,6 +1268,26 @@ paths:
         - { name: location_id, in: query, schema: { $ref: '#/components/schemas/UUID' } }
       responses: { '200': { description: Paginated stock balances, content: { application/json: { schema: { $ref: '#/components/schemas/PaginatedStockBalancesResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '429': { $ref: '#/components/responses/RateLimited' } }
 
+  /organizations/{organization}/low-stock:
+    parameters: [{ $ref: '#/components/parameters/NestedOrganizationId' }]
+    get:
+      operationId: listLowStock
+      summary: List products below their reorder point
+      description: |
+        Requires the `stock.view` permission. A product is low when its organization-wide
+        quantity on hand (the sum of its derived balances) is below the reorder point it
+        carries; a watched product with no balances reads as zero. Unwatched products,
+        archived products, and non-stocked products are never reported. The list writes
+        nothing; the quantities remain derived from the movement ledger. `last_unit_cost`
+        is the cost recorded on the most recent valued movement and is the best available
+        restocking estimate, not a catalogue price.
+      tags: [Inventory]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses: { '200': { description: Paginated low-stock products, content: { application/json: { schema: { $ref: '#/components/schemas/PaginatedLowStockResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
   /organizations/{organization}/stock-counts:
     parameters: [{ $ref: '#/components/parameters/NestedOrganizationId' }]
     post:
@@ -1406,6 +1426,114 @@ paths:
       tags: [Purchasing]
       security: [{ bearerAuth: [] }]
       responses: { '200': { description: Receipt details, content: { application/json: { schema: { $ref: '#/components/schemas/GoodsReceiptResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '404': { $ref: '#/components/responses/NotFound' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /organizations/{organization}/pos/catalog:
+    parameters: [{ $ref: '#/components/parameters/NestedOrganizationId' }]
+    get:
+      operationId: listPosCatalog
+      summary: List the POS terminal catalog
+      description: |
+        Requires the `sale.view` permission. Live (non-archived) catalogue entries with their list
+        price and the quantity available at the selling location. Available quantity is null for a
+        non-stocked product or service. Stock is displayed, never enforced.
+      tags: [Sales]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: location_id, in: query, required: true, schema: { $ref: '#/components/schemas/UUID' } }
+        - { name: search, in: query, description: Free-text search on name or SKU., schema: { type: string, maxLength: 100 } }
+        - { name: category_id, in: query, schema: { $ref: '#/components/schemas/UUID' } }
+      responses: { '200': { description: Paginated catalog products, content: { application/json: { schema: { $ref: '#/components/schemas/PaginatedPosCatalogResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /organizations/{organization}/sales:
+    parameters: [{ $ref: '#/components/parameters/NestedOrganizationId' }]
+    get:
+      operationId: listSales
+      summary: List sales
+      description: Requires the `sale.view` permission. Ordered most recent first.
+      tags: [Sales]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/SaleStatus' } }
+        - { name: payment_method, in: query, schema: { type: string, enum: [cash, bank_transfer, card, other] } }
+        - { name: sold_on, in: query, description: 'Calendar day filter, YYYY-MM-DD.', schema: { type: string, format: date } }
+      responses: { '200': { description: Paginated sales, content: { application/json: { schema: { $ref: '#/components/schemas/PaginatedSalesResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+    post:
+      operationId: createSale
+      summary: Complete a sale
+      description: |
+        Requires the `sale.create` permission. The sale is finalized on creation (ADR 0040): the
+        server resolves each line's unit price from the catalogue, snapshots the organization tax
+        settings, computes every total, settles the single tender against the grand total (the
+        tender must cover it; the difference is change), and records one `sale` stock movement per
+        stocked line at the selling location. Client totals and prices are never accepted.
+      tags: [Sales]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CreateSaleRequest' } } }
+      responses: { '201': { description: Sale completed, headers: { Idempotent-Replayed: { description: '`true` when the response was replayed from a stored idempotency record.', schema: { type: boolean } } }, content: { application/json: { schema: { $ref: '#/components/schemas/SaleResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/EmailNotVerified' }, '404': { $ref: '#/components/responses/NotFound' }, '409': { $ref: '#/components/responses/IdempotencyConflict' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /organizations/{organization}/sales/{sale}:
+    parameters:
+      - { $ref: '#/components/parameters/NestedOrganizationId' }
+      - { $ref: '#/components/parameters/SaleId' }
+    get:
+      operationId: getSale
+      summary: Get a sale
+      description: Requires the `sale.view` permission.
+      tags: [Sales]
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Sale details, content: { application/json: { schema: { $ref: '#/components/schemas/SaleResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '404': { $ref: '#/components/responses/NotFound' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /organizations/{organization}/sales/{sale}/void:
+    parameters:
+      - { $ref: '#/components/parameters/NestedOrganizationId' }
+      - { $ref: '#/components/parameters/SaleId' }
+    post:
+      operationId: voidSale
+      summary: Void a sale
+      description: |
+        Requires the `sale.void` permission. Void is terminal and the record is kept as evidence.
+        Each stocked line's stock returns through a correcting `return` movement against the exact
+        movement the sale created, so the stock can be restored only once.
+      tags: [Sales]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses: { '200': { description: Sale voided, headers: { Idempotent-Replayed: { description: '`true` when the response was replayed from a stored idempotency record.', schema: { type: boolean } } }, content: { application/json: { schema: { $ref: '#/components/schemas/SaleResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/EmailNotVerified' }, '404': { $ref: '#/components/responses/NotFound' }, '409': { $ref: '#/components/responses/IdempotencyConflict' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /organizations/{organization}/sales/{sale}/returns:
+    parameters:
+      - { $ref: '#/components/parameters/NestedOrganizationId' }
+      - { $ref: '#/components/parameters/SaleId' }
+    get:
+      operationId: listSaleReturns
+      summary: List a sale's returns
+      description: |
+        Requires the `sale_return.view` permission. Returns are ordered most recent first. The
+        sale detail response also embeds this collection.
+      tags: [Sales]
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: The sale's returns, content: { application/json: { schema: { $ref: '#/components/schemas/SaleReturnCollectionResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '404': { $ref: '#/components/responses/NotFound' }, '429': { $ref: '#/components/responses/RateLimited' } }
+    post:
+      operationId: createSaleReturn
+      summary: Record a return against a sale
+      description: |
+        Requires the `sale_return.create` permission. The client states, per sold line, how much
+        comes back and how the money was refunded; the server derives the remaining returnable
+        quantity from the returns already recorded, prorates the refund from the sold line
+        snapshots, and records one `return` stock movement per stocked line at the sale's location.
+        A voided sale cannot be returned, and a sale with returns cannot be voided.
+      tags: [Sales]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CreateSaleReturnRequest' } } }
+      responses: { '201': { description: Return recorded, headers: { Idempotent-Replayed: { description: '`true` when the response was replayed from a stored idempotency record.', schema: { type: boolean } } }, content: { application/json: { schema: { $ref: '#/components/schemas/SaleReturnResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/EmailNotVerified' }, '404': { $ref: '#/components/responses/NotFound' }, '409': { $ref: '#/components/responses/IdempotencyConflict' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
 
   /organizations/{organization}/customers:
     parameters: [{ $ref: '#/components/parameters/NestedOrganizationId' }]
@@ -1660,6 +1788,240 @@ paths:
         '422': { $ref: '#/components/responses/ValidationError' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
+  /platform/organizations:
+    get:
+      operationId: listPlatformOrganizations
+      summary: List all organizations across tenants
+      description: |
+        Platform back-office endpoint (ADR 0038). Requires the caller to hold the `platform_admin`
+        platform role — organization memberships and tenant selectors never grant this authority.
+        Lists every organization regardless of the caller's memberships, with member counts.
+      tags: [Platform]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/OrganizationStatus' }
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 255 }
+          description: Search by organization name or slug.
+        - name: sort
+          in: query
+          schema: { type: string, enum: [name, '-name', created_at, '-created_at'], default: '-created_at' }
+      responses:
+        '200':
+          description: Paginated organizations across tenants
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPlatformOrganizationsResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /platform/organizations/{organization}:
+    parameters:
+      - name: organization
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/UUID' }
+    get:
+      operationId: showPlatformOrganization
+      summary: Show any organization with cross-tenant counts
+      description: Platform back-office endpoint (ADR 0038); requires the `platform_admin` platform role.
+      tags: [Platform]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Organization with membership and branch counts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformOrganizationResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /platform/organizations/{organization}/suspend:
+    parameters:
+      - name: organization
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/UUID' }
+    post:
+      operationId: suspendPlatformOrganization
+      summary: Suspend any organization
+      description: |
+        Platform back-office endpoint (ADR 0038); requires the `platform_admin` platform role and a
+        verified email. Records an audit event attributed to the acting platform administrator with
+        `via: platform`. Closed organizations cannot be suspended (422).
+      tags: [Platform]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Suspended organization
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformOrganizationResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /platform/organizations/{organization}/activate:
+    parameters:
+      - name: organization
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/UUID' }
+    post:
+      operationId: activatePlatformOrganization
+      summary: Reactivate a suspended organization
+      description: Platform back-office endpoint (ADR 0038); requires the `platform_admin` platform role and a verified email.
+      tags: [Platform]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Activated organization
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformOrganizationResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /organizations/{organization}/expense-categories:
+    parameters: [{ $ref: '#/components/parameters/NestedOrganizationId' }]
+    get:
+      operationId: listExpenseCategories
+      summary: List expense categories
+      description: Requires the `expense_category.view` permission. Ordered by name.
+      tags: [Finance]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: archived, in: query, description: "`true` lists only archived categories, `false` only active ones.", schema: { type: string, enum: ['true', 'false'], default: 'false' } }
+        - { name: q, in: query, description: Free-text search on name., schema: { type: string, maxLength: 255 } }
+      responses: { '200': { description: Paginated expense categories, content: { application/json: { schema: { $ref: '#/components/schemas/PaginatedExpenseCategoriesResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+    post:
+      operationId: createExpenseCategory
+      summary: Create an expense category
+      description: Requires the `expense_category.create` permission. Names are unique within the organization.
+      tags: [Finance]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CreateExpenseCategoryRequest' } } }
+      responses: { '201': { description: Category created, content: { application/json: { schema: { $ref: '#/components/schemas/ExpenseCategoryResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/EmailNotVerified' }, '404': { $ref: '#/components/responses/NotFound' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /organizations/{organization}/expense-categories/{category}:
+    parameters:
+      - { $ref: '#/components/parameters/NestedOrganizationId' }
+      - { $ref: '#/components/parameters/CategoryId' }
+    get:
+      operationId: getExpenseCategory
+      summary: Get an expense category
+      description: Requires the `expense_category.view` permission.
+      tags: [Finance]
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Category details, content: { application/json: { schema: { $ref: '#/components/schemas/ExpenseCategoryResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '404': { $ref: '#/components/responses/NotFound' }, '429': { $ref: '#/components/responses/RateLimited' } }
+    patch:
+      operationId: updateExpenseCategory
+      summary: Update an expense category
+      description: Requires the `expense_category.update` permission. Only the fields present in the body change.
+      tags: [Finance]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/UpdateExpenseCategoryRequest' } } }
+      responses: { '200': { description: Category updated, content: { application/json: { schema: { $ref: '#/components/schemas/ExpenseCategoryResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/EmailNotVerified' }, '404': { $ref: '#/components/responses/NotFound' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /organizations/{organization}/expense-categories/{category}/archive:
+    parameters:
+      - { $ref: '#/components/parameters/NestedOrganizationId' }
+      - { $ref: '#/components/parameters/CategoryId' }
+    post:
+      operationId: archiveExpenseCategory
+      summary: Archive an expense category
+      description: Requires the `expense_category.archive` permission. Archived categories cannot be used on new expenses. Categories are archived, never deleted.
+      tags: [Finance]
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Category archived, content: { application/json: { schema: { $ref: '#/components/schemas/ExpenseCategoryResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/EmailNotVerified' }, '404': { $ref: '#/components/responses/NotFound' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /organizations/{organization}/expenses:
+    parameters: [{ $ref: '#/components/parameters/NestedOrganizationId' }]
+    get:
+      operationId: listExpenses
+      summary: List expenses
+      description: Requires the `expense.view` permission. Ordered most recent first.
+      tags: [Finance]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: expense_category_id, in: query, schema: { $ref: '#/components/schemas/UUID' } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/ExpenseStatus' } }
+        - { name: payment_method, in: query, schema: { $ref: '#/components/schemas/PaymentMethod' } }
+      responses: { '200': { description: Paginated expenses, content: { application/json: { schema: { $ref: '#/components/schemas/PaginatedExpensesResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+    post:
+      operationId: createExpense
+      summary: Record an expense
+      description: |
+        Requires the `expense.create` permission. The amount must be a positive canonical decimal at the unit
+        price scale; the server assigns the sequential document number and the spent-on date defaults to the
+        server's current date (ADR 0039). Expenses are operational records: editable while recorded, void is
+        terminal, no delete path.
+      tags: [Finance]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CreateExpenseRequest' } } }
+      responses: { '201': { description: Expense recorded, headers: { Idempotent-Replayed: { description: '`true` when the response was replayed from a stored idempotency record.', schema: { type: boolean } } }, content: { application/json: { schema: { $ref: '#/components/schemas/ExpenseResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/EmailNotVerified' }, '404': { $ref: '#/components/responses/NotFound' }, '409': { $ref: '#/components/responses/IdempotencyConflict' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /organizations/{organization}/expenses/{expense}:
+    parameters:
+      - { $ref: '#/components/parameters/NestedOrganizationId' }
+      - { $ref: '#/components/parameters/ExpenseId' }
+    get:
+      operationId: getExpense
+      summary: Get an expense
+      description: Requires the `expense.view` permission.
+      tags: [Finance]
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Expense details, content: { application/json: { schema: { $ref: '#/components/schemas/ExpenseResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '404': { $ref: '#/components/responses/NotFound' }, '429': { $ref: '#/components/responses/RateLimited' } }
+    patch:
+      operationId: updateExpense
+      summary: Update a recorded expense
+      description: Requires the `expense.update` permission. Only the fields present in the body change. A voided expense cannot be edited.
+      tags: [Finance]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/UpdateExpenseRequest' } } }
+      responses: { '200': { description: Expense updated, content: { application/json: { schema: { $ref: '#/components/schemas/ExpenseResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/EmailNotVerified' }, '404': { $ref: '#/components/responses/NotFound' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /organizations/{organization}/expenses/{expense}/void:
+    parameters:
+      - { $ref: '#/components/parameters/NestedOrganizationId' }
+      - { $ref: '#/components/parameters/ExpenseId' }
+    post:
+      operationId: voidExpense
+      summary: Void an expense
+      description: Requires the `expense.void` permission. Void is terminal; the record is retained as evidence and excluded from aggregates. There is no delete path.
+      tags: [Finance]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses: { '200': { description: Expense voided, headers: { Idempotent-Replayed: { description: '`true` when the response was replayed from a stored idempotency record.', schema: { type: boolean } } }, content: { application/json: { schema: { $ref: '#/components/schemas/ExpenseResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/EmailNotVerified' }, '404': { $ref: '#/components/responses/NotFound' }, '409': { $ref: '#/components/responses/IdempotencyConflict' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1776,6 +2138,18 @@ components:
 
     InvoiceId:
       name: invoice
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+    ExpenseId:
+      name: expense
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+    SaleId:
+      name: sale
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -2033,6 +2407,43 @@ components:
         total:
           type: integer
 
+    PlatformOrganization:
+      description: An organization as seen from the platform back office (ADR 0038), with cross-tenant counts.
+      allOf:
+        - $ref: '#/components/schemas/Organization'
+        - type: object
+          properties:
+            memberships_count:
+              type: integer
+              nullable: true
+              description: Present when the endpoint counts memberships.
+            branches_count:
+              type: integer
+              nullable: true
+              description: Present when the endpoint counts branches.
+
+    PlatformOrganizationResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/PlatformOrganization'
+
+    PaginatedPlatformOrganizationsResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlatformOrganization'
+        current_page:
+          type: integer
+        last_page:
+          type: integer
+        per_page:
+          type: integer
+        total:
+          type: integer
+
     Branch:
       type: object
       properties:
@@ -2184,6 +2595,11 @@ components:
           format: email
         status:
           $ref: '#/components/schemas/UserStatus'
+        platform_role:
+          description: Platform-level actor role (ADR 0038); null for business users. Never derived from organization memberships.
+          type: string
+          nullable: true
+          enum: [platform_admin]
         created_at:
           type: string
           format: date-time
@@ -2532,9 +2948,16 @@ components:
           $ref: '#/components/schemas/UUID'
         name:
           type: string
+        description:
+          type: string
+          nullable: true
         sku:
           type: string
           nullable: true
+        barcode:
+          type: string
+          nullable: true
+          description: Unique inside the organization; scanned at the POS terminal.
         type:
           $ref: '#/components/schemas/ProductType'
         price:
@@ -2542,6 +2965,13 @@ components:
           description: Exact unit price decimal string in the organization currency, carried to the unit price scale of 4 fractional digits.
           pattern: '^-?\d+(\.\d{1,4})?$'
           example: "1500.0000"
+        reorder_point:
+          type: string
+          nullable: true
+          description: |
+            The quantity below which the product is reported as low, as an exact decimal
+            string at the quantity scale of 3 fractional digits. Null means the product
+            is not watched. A policy read by inventory, not a stock quantity.
         tax_code:
           type: string
           nullable: true
@@ -2646,6 +3076,38 @@ components:
           $ref: '#/components/schemas/InventoryLocation'
         updated_at: { type: string, format: date-time }
 
+    LowStockProduct:
+      type: object
+      description: |
+        A watched product reported below its reorder point. Quantities are organization-wide
+        and derived from the movement ledger; the shortfall reaches the reorder point, not zero.
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        name:
+          type: string
+        sku:
+          type: string
+          nullable: true
+        barcode:
+          type: string
+          nullable: true
+        unit_of_measure:
+          $ref: '#/components/schemas/UnitOfMeasure'
+        category:
+          $ref: '#/components/schemas/Category'
+        quantity:
+          $ref: '#/components/schemas/DecimalString'
+        reorder_point:
+          $ref: '#/components/schemas/DecimalString'
+        shortfall:
+          $ref: '#/components/schemas/DecimalString'
+        last_unit_cost:
+          type: string
+          nullable: true
+          description: Cost recorded on the most recent valued movement, exact decimal string at the unit price scale; null until one exists.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+
     CreateProductRequest:
       type: object
       required: [name, type, price, unit_of_measure_id]
@@ -2654,16 +3116,31 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+          nullable: true
         sku:
           type: string
           maxLength: 100
           nullable: true
+        barcode:
+          type: string
+          maxLength: 100
+          nullable: true
+          description: Unique inside the organization; scanned at the POS terminal.
         type:
           $ref: '#/components/schemas/ProductType'
         price:
           type: string
           description: Exact unit price decimal string with at most 4 fractional digits, in the organization currency.
           pattern: '^-?\d+(\.\d{1,4})?$'
+        reorder_point:
+          type: string
+          nullable: true
+          description: |
+            The quantity below which the product is reported as low, as an exact decimal
+            string with at most 3 fractional digits. Null stops watching the product.
         tax_code:
           type: string
           maxLength: 50
@@ -2682,15 +3159,30 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+          nullable: true
         sku:
           type: string
           maxLength: 100
           nullable: true
+        barcode:
+          type: string
+          maxLength: 100
+          nullable: true
+          description: Unique inside the organization; scanned at the POS terminal.
         type:
           $ref: '#/components/schemas/ProductType'
         price:
           type: string
           pattern: '^-?\d+(\.\d{1,4})?$'
+        reorder_point:
+          type: string
+          nullable: true
+          description: |
+            The quantity below which the product is reported as low, as an exact decimal
+            string with at most 3 fractional digits. Null stops watching the product.
         tax_code:
           type: string
           maxLength: 50
@@ -2982,6 +3474,18 @@ components:
         per_page: { type: integer }
         total: { type: integer }
 
+    PaginatedLowStockResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LowStockProduct'
+        current_page: { type: integer }
+        last_page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+
     Supplier:
       type: object
       description: Organization-scoped procurement master data. Archived, never deleted.
@@ -3067,6 +3571,8 @@ components:
           description: Snapshot of the supplier name at receipt time.
         location_id:
           $ref: '#/components/schemas/UUID'
+        location:
+          $ref: '#/components/schemas/InventoryLocation'
         receipt_number:
           type: integer
           description: The organization-scoped sequential number.
@@ -3642,6 +4148,20 @@ components:
               type: string
               description: Sum of goods receipt totals, exact decimal string at the unit price scale.
               pattern: '^-?\d+(\.\d{1,4})?$'
+            expenses_total:
+              type: string
+              description: Sum of recorded (non-voided) expense amounts, exact decimal string at the unit price scale.
+              pattern: '^-?\d+(\.\d{1,4})?$'
+            expenses:
+              type: integer
+              description: Count of recorded (non-voided) expenses.
+            sales_total:
+              type: string
+              description: Sum of finalized (non-voided) sale grand totals, exact decimal string at the unit price scale.
+              pattern: '^-?\d+(\.\d{1,4})?$'
+            sales:
+              type: integer
+              description: Count of finalized (non-voided) sales.
             customers:
               type: integer
               description: Active (non-archived) customers.
@@ -3658,6 +4178,9 @@ components:
             products_in_stock:
               type: integer
               description: Distinct products with a non-zero balance.
+            low_stock:
+              type: integer
+              description: Watched products whose organization-wide quantity on hand is below their reorder point; the same predicate the low-stock list uses.
             invoices_by_status:
               type: object
               properties:
@@ -3678,6 +4201,602 @@ components:
                     type: string
                     description: Issued-invoice grand total for the month, exact decimal string at the unit price scale.
                     pattern: '^-?\d+(\.\d{1,4})?$'
+            sales_by_month:
+              type: array
+              description: The last six calendar months of finalized sale grand totals, oldest first; every month is present.
+              items:
+                type: object
+                properties:
+                  month:
+                    type: string
+                    description: Calendar month as YYYY-MM.
+                    pattern: '^\d{4}-\d{2}$'
+                  total:
+                    type: string
+                    description: Finalized-sale grand total for the month, exact decimal string at the unit price scale.
+                    pattern: '^-?\d+(\.\d{1,4})?$'
+
+    SaleStatus:
+      type: string
+      description: A sale is finalized on creation; void is terminal and the record is kept as evidence (ADR 0040).
+      enum: [finalized, voided]
+
+    SaleLine:
+      type: object
+      description: One sold line. The description and every commercial value are snapshotted at finalization; the unit price was resolved by the server from the catalogue.
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        sale_id:
+          $ref: '#/components/schemas/UUID'
+        product_id:
+          $ref: '#/components/schemas/UUID'
+        description:
+          type: string
+          description: Snapshot of the product name at sale time.
+        quantity:
+          type: string
+          description: Exact decimal string in thousandths of a unit of measure.
+          pattern: '^-?\d+(\.\d{1,3})?$'
+        unit_price:
+          type: string
+          description: Catalogue list price at sale time, exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        discount:
+          type: string
+          description: Per-line discount amount, exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        tax_amount:
+          type: string
+          description: Computed tax for the line, exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        line_total:
+          type: string
+          description: quantity x unit_price - discount, exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+
+    Sale:
+      type: object
+      description: |
+        A finalized point-of-sale sale (ADR 0040). Completed in one transaction with one
+        `sale`-category stock movement per stocked line; void records a correcting `return`
+        movement per line. There is no update or delete path.
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        organization_id:
+          $ref: '#/components/schemas/UUID'
+        customer_id:
+          $ref: '#/components/schemas/UUID'
+          nullable: true
+        customer_name:
+          type: string
+          nullable: true
+          description: Snapshot of the customer name at sale time; null for a walk-in sale.
+        location_id:
+          $ref: '#/components/schemas/UUID'
+        location:
+          $ref: '#/components/schemas/InventoryLocation'
+        sale_number:
+          type: integer
+          description: The organization-scoped sequential number.
+        document_number:
+          type: string
+          example: "SALE-000042"
+        status:
+          $ref: '#/components/schemas/SaleStatus'
+        voided_at: { type: string, format: date-time, nullable: true }
+        payment_method:
+          type: string
+          description: The single tender channel recorded at the counter.
+          enum: [cash, bank_transfer, card, other]
+        currency:
+          type: string
+          description: The currency snapshot at sale time.
+        tax_rate_percent:
+          type: string
+          nullable: true
+          description: The tax rate snapshot as a percentage, exact decimal string at the unit price scale; null when tax is disabled.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        tax_mode:
+          type: string
+          nullable: true
+          enum: [exclusive, inclusive]
+        subtotal:
+          type: string
+          description: Exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        discount_total:
+          type: string
+          description: Exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        tax_total:
+          type: string
+          description: Exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        grand_total:
+          type: string
+          description: Exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        amount_paid:
+          type: string
+          description: The tender, exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        change_due:
+          type: string
+          description: The tender minus the grand total, exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        sold_on:
+          type: string
+          format: date
+          description: The calendar date the sale happened, as YYYY-MM-DD.
+        sold_at: { type: string, format: date-time }
+        note:
+          type: string
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/SaleLine'
+        returns:
+          type: array
+          description: The returns recorded against this sale, most recent first.
+          items:
+            $ref: '#/components/schemas/SaleReturn'
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    PosCatalogProduct:
+      type: object
+      description: A catalogue entry as the POS terminal sees it.
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        name:
+          type: string
+        sku:
+          type: string
+          nullable: true
+        barcode:
+          type: string
+          nullable: true
+          description: Scannable code; a barcode gun types it into the same search box as a name.
+        type:
+          type: string
+          enum: [stocked, non_stocked, service]
+        price:
+          type: string
+          description: Catalogue list price, exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        category:
+          $ref: '#/components/schemas/Category'
+        unit_of_measure:
+          $ref: '#/components/schemas/UnitOfMeasure'
+        available_quantity:
+          type: string
+          nullable: true
+          description: The quantity available at the selling location, exact decimal string in thousandths of a unit; null for a non-stocked product or service.
+          pattern: '^-?\d+(\.\d{1,3})?$'
+
+    CreateSaleLineRequest:
+      type: object
+      required: [product_id, quantity]
+      properties:
+        product_id:
+          $ref: '#/components/schemas/UUID'
+        quantity:
+          type: string
+          description: Positive magnitude, exact decimal string in thousandths of a unit.
+          pattern: '^\d+(\.\d{1,3})?$'
+        discount:
+          type: string
+          nullable: true
+          description: Per-line discount amount, exact decimal string at the unit price scale.
+          pattern: '^\d+(\.\d{1,4})?$'
+
+    CreateSaleRequest:
+      type: object
+      required: [location_id, lines, amount_paid]
+      properties:
+        location_id:
+          $ref: '#/components/schemas/UUID'
+        customer_id:
+          $ref: '#/components/schemas/UUID'
+          nullable: true
+        lines:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/CreateSaleLineRequest'
+        payment_method:
+          type: string
+          enum: [cash, bank_transfer, card, other]
+          default: cash
+        amount_paid:
+          type: string
+          description: The tender; it must cover the server-computed grand total.
+          pattern: '^\d+(\.\d{1,4})?$'
+        note:
+          type: string
+          nullable: true
+          maxLength: 500
+
+    SaleResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Sale'
+
+    PaginatedSalesResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Sale'
+        current_page: { type: integer }
+        last_page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+
+    SaleReturnLine:
+      type: object
+      description: |
+        One returned line of a sale return. Every commercial value is prorated by the server from
+        the sold line: a full return reproduces the sold values exactly.
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        sale_return_id:
+          $ref: '#/components/schemas/UUID'
+        sale_line_id:
+          $ref: '#/components/schemas/UUID'
+        product_id:
+          $ref: '#/components/schemas/UUID'
+        description:
+          type: string
+          description: Snapshot of the sold line description.
+        quantity:
+          type: string
+          description: The returned quantity, exact decimal string in thousandths of a unit.
+          pattern: '^\d+(\.\d{1,3})?$'
+        unit_price:
+          type: string
+          description: The sold line's unit price snapshot, exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        discount:
+          type: string
+          description: The prorated discount, exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        tax_amount:
+          type: string
+          description: The prorated tax, exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        line_total:
+          type: string
+          description: The refunded line amount, exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+
+    SaleReturn:
+      type: object
+      description: |
+        A recorded return against a finalized sale (ADR 0041). Recorded on creation and kept as
+        evidence; each stocked line's stock comes back through a return-category movement. There is
+        no update or delete path, and a sale with returns cannot be voided.
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        organization_id:
+          $ref: '#/components/schemas/UUID'
+        sale_id:
+          $ref: '#/components/schemas/UUID'
+        return_number:
+          type: integer
+          description: The organization-scoped sequential number.
+        document_number:
+          type: string
+          example: "SRT-000042"
+        status:
+          type: string
+          enum: [recorded]
+        refund_method:
+          type: string
+          description: How the money went back to the customer.
+          enum: [cash, bank_transfer, card, other]
+        currency:
+          type: string
+          description: The currency snapshot inherited from the sale.
+        subtotal:
+          type: string
+          description: Exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        discount_total:
+          type: string
+          description: Exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        tax_total:
+          type: string
+          description: Exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        refund_total:
+          type: string
+          description: The total refunded, exact decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        reason:
+          type: string
+          nullable: true
+        returned_on:
+          type: string
+          format: date
+          description: The calendar date the goods came back, as YYYY-MM-DD.
+        returned_at: { type: string, format: date-time }
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/SaleReturnLine'
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    CreateSaleReturnLineRequest:
+      type: object
+      required: [sale_line_id, quantity]
+      properties:
+        sale_line_id:
+          $ref: '#/components/schemas/UUID'
+        quantity:
+          type: string
+          description: Positive magnitude that may not exceed what remains of the sold line.
+          pattern: '^\d+(\.\d{1,3})?$'
+
+    CreateSaleReturnRequest:
+      type: object
+      required: [lines]
+      properties:
+        lines:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/CreateSaleReturnLineRequest'
+        refund_method:
+          type: string
+          enum: [cash, bank_transfer, card, other]
+          description: Defaults to the sale's payment method.
+        reason:
+          type: string
+          nullable: true
+          maxLength: 500
+
+    SaleReturnResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/SaleReturn'
+
+    SaleReturnCollectionResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SaleReturn'
+
+    PaginatedPosCatalogResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PosCatalogProduct'
+        current_page: { type: integer }
+        last_page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+
+    ExpenseStatus:
+      type: string
+      description: A recorded expense is editable; void is terminal and the record is kept as evidence (ADR 0039).
+      enum: [recorded, voided]
+
+    PaymentMethod:
+      type: string
+      description: The operational channel the money was paid through; not a settlement engine.
+      enum: [cash, bank_transfer, card, other]
+
+    ExpenseCategory:
+      type: object
+      description: Organization-scoped master data for classifying spending. Archived, never deleted.
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        organization_id:
+          $ref: '#/components/schemas/UUID'
+        name:
+          type: string
+          maxLength: 150
+        description:
+          type: string
+          nullable: true
+        archived_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    Expense:
+      type: object
+      description: |
+        An operational money record (ADR 0039). Recorded expenses are editable; void is terminal and the record
+        is kept as evidence. Expenses never touch stock or the ledger in this slice.
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        organization_id:
+          $ref: '#/components/schemas/UUID'
+        branch_id:
+          $ref: '#/components/schemas/UUID'
+          nullable: true
+        expense_category_id:
+          $ref: '#/components/schemas/UUID'
+        expense_category:
+          $ref: '#/components/schemas/ExpenseCategory'
+        expense_number:
+          type: integer
+          description: The organization-scoped sequential number.
+        document_number:
+          type: string
+          example: "EXP-000042"
+        status:
+          $ref: '#/components/schemas/ExpenseStatus'
+        voided_at:
+          type: string
+          format: date-time
+          nullable: true
+        description:
+          type: string
+          maxLength: 300
+        amount:
+          type: string
+          description: Exact positive decimal string in the organization currency at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        spent_on:
+          type: string
+          format: date
+          description: The calendar date the money was spent, as YYYY-MM-DD.
+        payee:
+          type: string
+          nullable: true
+          description: Free-text payee in this slice; supplier linking is a later decision.
+        payment_method:
+          $ref: '#/components/schemas/PaymentMethod'
+        note:
+          type: string
+          nullable: true
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    CreateExpenseCategoryRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        description:
+          type: string
+          maxLength: 255
+          nullable: true
+
+    UpdateExpenseCategoryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        description:
+          type: string
+          maxLength: 255
+          nullable: true
+
+    ExpenseCategoryResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ExpenseCategory'
+
+    PaginatedExpenseCategoriesResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExpenseCategory'
+        current_page: { type: integer }
+        last_page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+
+    CreateExpenseRequest:
+      type: object
+      required: [expense_category_id, description, amount]
+      properties:
+        expense_category_id:
+          $ref: '#/components/schemas/UUID'
+        branch_id:
+          $ref: '#/components/schemas/UUID'
+          nullable: true
+        description:
+          type: string
+          minLength: 1
+          maxLength: 300
+        amount:
+          type: string
+          description: A positive canonical decimal at most 4 fractional digits.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        spent_on:
+          type: string
+          format: date
+          description: Defaults to the server's current date.
+        payee:
+          type: string
+          maxLength: 200
+          nullable: true
+        payment_method:
+          $ref: '#/components/schemas/PaymentMethod'
+        note:
+          type: string
+          maxLength: 500
+          nullable: true
+
+    UpdateExpenseRequest:
+      type: object
+      properties:
+        expense_category_id:
+          $ref: '#/components/schemas/UUID'
+        branch_id:
+          $ref: '#/components/schemas/UUID'
+          nullable: true
+        description:
+          type: string
+          minLength: 1
+          maxLength: 300
+        amount:
+          type: string
+          description: A positive canonical decimal at most 4 fractional digits.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        spent_on:
+          type: string
+          format: date
+        payee:
+          type: string
+          maxLength: 200
+          nullable: true
+        payment_method:
+          $ref: '#/components/schemas/PaymentMethod'
+        note:
+          type: string
+          maxLength: 500
+          nullable: true
+
+    ExpenseResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Expense'
+
+    PaginatedExpensesResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Expense'
+        current_page: { type: integer }
+        last_page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
 
   responses:
     BadRequest:

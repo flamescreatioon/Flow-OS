@@ -1,0 +1,12 @@
+{
+  "autodeskProduct": "Fusion360",
+  "type": "addin",
+  "id": "com.flowos.fusionbridge",
+  "version": "0.1.0",
+  "description": {
+    "": "Local loopback bridge that lets the ZCode fusion-360 plugin inspect and drive the active Fusion design."
+  },
+  "author": "FlowOS",
+  "supportedOS": "windows|mac",
+  "editEnabled": true
+}

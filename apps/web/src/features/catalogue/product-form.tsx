@@ -66,12 +66,26 @@ export function ProductForm({
       return;
     }
 
+    // A reorder point is a quantity: optional, non-negative, at most 3 places.
+    const reorderPoint = String(data.get('reorder_point') ?? '').trim();
+
+    if (reorderPoint !== '' && (!isCanonicalDecimal(reorderPoint, 3) || reorderPoint.startsWith('-'))) {
+      setErrors({
+        form: null,
+        fields: { reorder_point: ['Enter a quantity with at most 3 decimal places, e.g. 24.'] },
+      });
+      return;
+    }
+
     const categoryId = String(data.get('category_id') ?? '');
     const input: CreateProductInput = {
       name: String(data.get('name') ?? '').trim(),
+      description: String(data.get('description') ?? '').trim() || null,
       sku: String(data.get('sku') ?? '').trim() || null,
+      barcode: String(data.get('barcode') ?? '').trim() || null,
       type: String(data.get('type') ?? '') as ProductType,
       price,
+      reorder_point: reorderPoint || null,
       unit_of_measure_id: String(data.get('unit_of_measure_id') ?? ''),
       category_id: categoryId || null,
     };
@@ -122,6 +136,20 @@ export function ProductForm({
         )}
       </div>
       <div className="space-y-1">
+        <Label htmlFor="product-description">Description (optional)</Label>
+        <textarea
+          id="product-description"
+          name="description"
+          rows={2}
+          maxLength={2000}
+          defaultValue={product?.description ?? ''}
+          className="w-full rounded-lg border border-gray-300 bg-surface px-3 py-2 text-sm text-on-surface"
+        />
+        {fieldError(errors, 'description') && (
+          <p className="text-sm text-red-600">{fieldError(errors, 'description')}</p>
+        )}
+      </div>
+      <div className="space-y-1">
         <Label htmlFor="product-sku">SKU (optional)</Label>
         <Input
           id="product-sku"
@@ -129,6 +157,22 @@ export function ProductForm({
           maxLength={100}
           defaultValue={product?.sku ?? ''}
         />
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor="product-barcode">Barcode (optional)</Label>
+        <Input
+          id="product-barcode"
+          name="barcode"
+          maxLength={100}
+          autoComplete="off"
+          defaultValue={product?.barcode ?? ''}
+        />
+        <p className="text-xs text-on-surface-variant">
+          Scanned at the counter. One product per barcode in this organization.
+        </p>
+        {fieldError(errors, 'barcode') && (
+          <p className="text-sm text-red-600">{fieldError(errors, 'barcode')}</p>
+        )}
       </div>
       <div className="space-y-1">
         <Label htmlFor="product-type">Type</Label>
@@ -161,6 +205,23 @@ export function ProductForm({
         </p>
         {fieldError(errors, 'price') && (
           <p className="text-sm text-red-600">{fieldError(errors, 'price')}</p>
+        )}
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor="product-reorder-point">Reorder point (optional)</Label>
+        <Input
+          id="product-reorder-point"
+          name="reorder_point"
+          inputMode="decimal"
+          placeholder="e.g. 24"
+          defaultValue={product?.reorder_point ?? ''}
+        />
+        <p className="text-xs text-on-surface-variant">
+          Report this product as low stock when its quantity on hand falls below
+          this. Leave blank to stop watching it.
+        </p>
+        {fieldError(errors, 'reorder_point') && (
+          <p className="text-sm text-red-600">{fieldError(errors, 'reorder_point')}</p>
         )}
       </div>
       <div className="space-y-1">

@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { toPaginated } from '@/utils/pagination';
 import type {
   ApiResponse,
   Customer,
@@ -73,14 +74,15 @@ export async function listCustomers(
   organizationId: string,
   params: ListCustomersParams = {},
 ): Promise<PaginatedResponse<Customer>> {
-  return api.get<PaginatedResponse<Customer>>(
+  return toPaginated(
+    await api.get<PaginatedResponse<Customer>>(
     `${organizationPath(organizationId)}/customers${query({
       archived: params.archived,
       q: params.q,
       page: params.page,
       per_page: params.perPage,
     })}`,
-  );
+  ));
 }
 
 export async function createCustomer(
@@ -120,14 +122,15 @@ export async function listInvoices(
   organizationId: string,
   params: ListInvoicesParams = {},
 ): Promise<PaginatedResponse<Invoice>> {
-  return api.get<PaginatedResponse<Invoice>>(
+  return toPaginated(
+    await api.get<PaginatedResponse<Invoice>>(
     `${organizationPath(organizationId)}/invoices${query({
       customer_id: params.customerId,
       status: params.status,
       page: params.page,
       per_page: params.perPage,
     })}`,
-  );
+  ));
 }
 
 export async function createInvoice(

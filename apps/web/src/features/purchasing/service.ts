@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { toPaginated } from '@/utils/pagination';
 import type { ApiResponse, GoodsReceipt, PaginatedResponse, Supplier } from '@/types';
 
 export interface ListSuppliersParams {
@@ -57,7 +58,8 @@ export async function listSuppliers(
   organizationId: string,
   params: ListSuppliersParams = {},
 ): Promise<PaginatedResponse<Supplier>> {
-  return api.get<PaginatedResponse<Supplier>>(
+  return toPaginated(
+    await api.get<PaginatedResponse<Supplier>>(
     `${organizationPath(organizationId)}/suppliers${query({
       archived: params.archived,
       q: params.q,
@@ -65,7 +67,7 @@ export async function listSuppliers(
       page: params.page,
       per_page: params.perPage,
     })}`,
-  );
+  ));
 }
 
 export async function createSupplier(
@@ -105,14 +107,15 @@ export async function listGoodsReceipts(
   organizationId: string,
   params: ListGoodsReceiptsParams = {},
 ): Promise<PaginatedResponse<GoodsReceipt>> {
-  return api.get<PaginatedResponse<GoodsReceipt>>(
+  return toPaginated(
+    await api.get<PaginatedResponse<GoodsReceipt>>(
     `${organizationPath(organizationId)}/goods-receipts${query({
       supplier_id: params.supplierId,
       location_id: params.locationId,
       page: params.page,
       per_page: params.perPage,
     })}`,
-  );
+  ));
 }
 
 export async function recordGoodsReceipt(
@@ -124,6 +127,16 @@ export async function recordGoodsReceipt(
     `${organizationPath(organizationId)}/goods-receipts`,
     input,
     { 'Idempotency-Key': idempotencyKey },
+  );
+  return body.data;
+}
+
+export async function getGoodsReceipt(
+  organizationId: string,
+  receiptId: string,
+): Promise<GoodsReceipt> {
+  const body = await api.get<ApiResponse<GoodsReceipt>>(
+    `${organizationPath(organizationId)}/goods-receipts/${receiptId}`,
   );
   return body.data;
 }

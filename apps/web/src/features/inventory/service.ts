@@ -1,8 +1,10 @@
 import { api } from '@/lib/api';
 import { uuidv7 } from '@/lib/uuid';
+import { toPaginated } from '@/utils/pagination';
 import type {
   ApiResponse,
   InventoryLocation,
+  LowStockProduct,
   PaginatedResponse,
   StockBalance,
   StockMovement,
@@ -97,7 +99,8 @@ export async function listInventoryLocations(
   organizationId: string,
   params: ListInventoryLocationsParams = {},
 ): Promise<PaginatedResponse<InventoryLocation>> {
-  return api.get<PaginatedResponse<InventoryLocation>>(
+  return toPaginated(
+    await api.get<PaginatedResponse<InventoryLocation>>(
     `${organizationPath(organizationId)}/inventory-locations${query({
       branch_id: params.branchId,
       archived: params.archived,
@@ -105,7 +108,7 @@ export async function listInventoryLocations(
       page: params.page,
       per_page: params.perPage,
     })}`,
-  );
+  ));
 }
 
 export async function createInventoryLocation(
@@ -133,7 +136,8 @@ export async function listStockMovements(
   organizationId: string,
   params: ListStockMovementsParams = {},
 ): Promise<PaginatedResponse<StockMovement>> {
-  return api.get<PaginatedResponse<StockMovement>>(
+  return toPaginated(
+    await api.get<PaginatedResponse<StockMovement>>(
     `${organizationPath(organizationId)}/stock-movements${query({
       product_id: params.productId,
       location_id: params.locationId,
@@ -141,20 +145,38 @@ export async function listStockMovements(
       page: params.page,
       per_page: params.perPage,
     })}`,
-  );
+  ));
 }
 
 export async function listStockBalances(
   organizationId: string,
   params: ListStockBalancesParams = {},
 ): Promise<PaginatedResponse<StockBalance>> {
-  return api.get<PaginatedResponse<StockBalance>>(
+  return toPaginated(
+    await api.get<PaginatedResponse<StockBalance>>(
     `${organizationPath(organizationId)}/stock-balances${query({
       product_id: params.productId,
       location_id: params.locationId,
       page: params.page,
     })}`,
-  );
+  ));
+}
+
+/**
+ * Watched products at or below their reorder point, organization-wide.
+ * The list is derived from recorded movements; nothing is written here.
+ */
+export async function listLowStock(
+  organizationId: string,
+  params: { page?: number; perPage?: number } = {},
+): Promise<PaginatedResponse<LowStockProduct>> {
+  return toPaginated(
+    await api.get<PaginatedResponse<LowStockProduct>>(
+    `${organizationPath(organizationId)}/low-stock${query({
+      page: params.page,
+      per_page: params.perPage,
+    })}`,
+  ));
 }
 
 export async function recordStockMovement(

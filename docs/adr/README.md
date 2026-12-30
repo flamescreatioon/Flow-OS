@@ -38,6 +38,13 @@ Current architecture is described in the [architecture entrypoint](../architectu
 | 0032 | Multi-Factor Authentication with Authenticator Applications | ACCEPTED | TOTP second factor enforced at credential issuance, with recovery codes. |
 | 0033 | Catalogue and Inventory Foundation | ACCEPTED | Exact scaled-decimal prices and quantities, server-owned movement direction, correction semantics, derived stock balances. |
 | 0034 | Web Client Offline Behavior and Write Queue | PROPOSED | Keeps the web a connected client today with replay-safe stock writes; proposes a phased IndexedDB write outbox without extending ADR 0012. |
+| 0035 | Purchasing Goods Receipt Foundation | ACCEPTED | Supplier master data, finalized-on-creation goods receipts with cost capture, and organization-scoped `GRN-` numbering. |
+| 0036 | Invoicing Foundation | ACCEPTED | Draft → issued → voided invoices, organization tax settings snapshotted at issue, the shared declared exact calculation, and `INV-` numbering. |
+| 0037 | Notification Delivery Channels | ACCEPTED | Email, SMS, and WhatsApp delivery of issued invoices through queued jobs, with delivery status kept as derived evidence. |
+| 0038 | Platform Administration Back Office | ACCEPTED | Platform role on the user (separate from memberships), guarded `/platform/*` API surface, minimal organization list/suspend/activate portal, platform-attributed audit events. |
+| 0039 | Expenses Foundation | ACCEPTED | Expense categories plus recorded/voided expenses with `EXP-` numbering and dashboard spend totals. |
+| 0040 | Sales/POS Foundation | ACCEPTED | Finalized-on-creation sales with server-resolved catalogue prices, shared declared calculation, single tender + change, stock movements through the engine, void via correcting return movements, `SALE-` numbering, `sale.view/create/void` permissions, and a full-height web POS terminal. |
+| 0041 | Sale Returns and Refunds | ACCEPTED | Append-only partial/full returns against finalized sales, server-prorated refunds and tax, stock restored through `return` movements, `SRT-` numbering, `sale_return.view/create` permissions, void/return mutual exclusion, and net sales in reporting. |
 | 0042 | VPS Production Deployment | ACCEPTED | Single-Ubuntu-24.04 Docker Compose production stack on `flowos.flamescreative.tech`, images built on the VPS, push-to-main CD via SSH, host certbot TLS. Extends ADR 0017 into production. |
 | 0043 | Platform Administration as a Separate Authority | ACCEPTED | Platform grants in `platform_admins` with `platform.*` capabilities disjoint from tenant RBAC; `/api/v1/platform/*` behind `EnsurePlatformAdmin` without establishing tenant context; audited grant/revoke with last-super-admin protection. Extends ADR 0023 and ADR 0030. |
 
