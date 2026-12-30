@@ -11,7 +11,7 @@
 | Customers/Suppliers | IMPLEMENTED | Org master data with archive-not-delete (ADRs 0035/0036). |
 | Sales/POS | PARTIAL | Finalized-on-creation sales with stock effects, single tender, web terminal, and append-only partial/full returns with prorated refunds and net sales (ADRs 0040/0041); tills, exchanges, and credit are future. |
 | Invoicing | PARTIAL | Draft/issue/void with tax snapshots and delivery (ADR 0036); credit notes and settlement are future. |
-| Payments | PLANNED | No implementation; operational payment-method enum only. |
+| Payments | PARTIAL | Recorded/voided payments with direction, method, and document allocations; server-authored amounts and derived unsettled balances (ADR 0045); split settlement, payout-to-supplier flows, and reconciliation are future. |
 | Expenses/Accounting | PARTIAL | Expense categories and voidable expenses (ADR 0039); the ledger is future. |
 | Productivity | PLANNED | No implementation. |
 | Reporting/analytics | ARCHITECTED | Non-authoritative direction only. |

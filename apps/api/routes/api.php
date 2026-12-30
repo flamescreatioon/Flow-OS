@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\MembershipController;
 use App\Http\Controllers\Api\V1\OrganizationController;
+use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\Platform\AuditEventController as PlatformAuditEventController;
 use App\Http\Controllers\Api\V1\Platform\OrganizationController as PlatformOrganizationController;
 use App\Http\Controllers\Api\V1\Platform\OverviewController as PlatformOverviewController;
@@ -200,6 +201,19 @@ Route::prefix('v1')->group(function () {
                 Route::post('/sales', [SaleController::class, 'store'])->middleware('idempotency');
                 Route::post('/sales/{sale}/void', [SaleController::class, 'void'])->middleware('idempotency');
                 Route::post('/sales/{sale}/returns', [SaleReturnController::class, 'store'])->middleware('idempotency');
+            });
+        });
+
+        // Payments (ADR 0045). A payment settles documents by allocation and is
+        // recorded on creation; void is terminal. It carries no stock effect and
+        // never rewrites the settled document.
+        Route::prefix('organizations/{organization}')->group(function () {
+            Route::get('/payments', [PaymentController::class, 'index']);
+            Route::get('/payments/{payment}', [PaymentController::class, 'show']);
+
+            Route::middleware(['verified-writes'])->group(function () {
+                Route::post('/payments', [PaymentController::class, 'store'])->middleware('idempotency');
+                Route::post('/payments/{payment}/void', [PaymentController::class, 'void'])->middleware('idempotency');
             });
         });
 
