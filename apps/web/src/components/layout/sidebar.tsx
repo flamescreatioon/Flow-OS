@@ -54,9 +54,9 @@ const workspaceLinks: NavLink[] = [
   { label: 'Organizations', href: '/organizations', icon: Building2 },
   {
     label: 'Administration',
-    href: '/admin',
+    href: '/administration',
     icon: ShieldCheck,
-    activePrefix: '/admin',
+    activePrefix: '/administration',
   },
 ];
 

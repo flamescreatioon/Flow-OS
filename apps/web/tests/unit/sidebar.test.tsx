@@ -162,6 +162,6 @@ it('shows only the icon rail once collapsed', async () => {
     renderSidebar();
 
     const link = await screen.findByRole('link', { name: /administration/i });
-    expect(link).toHaveAttribute('href', '/admin');
+    expect(link).toHaveAttribute('href', '/administration');
   });
 });

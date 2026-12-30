@@ -1,5 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react';
-import AdminOrganizationPage from '@/app/(app)/admin/organization/page';
+import AdminOrganizationPage from '@/app/(app)/administration/organization/page';
 import { useActiveOrganization } from '@/features/organizations/active-organization-context';
 import { useSession } from '@/features/auth/session-context';
 

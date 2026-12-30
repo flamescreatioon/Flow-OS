@@ -14,11 +14,11 @@ interface AdminTab {
 }
 
 const adminTabs: AdminTab[] = [
-  { label: 'Members', href: '/admin/members', permission: ADMIN_PERMISSIONS.membershipView },
-  { label: 'Roles', href: '/admin/roles', permission: ADMIN_PERMISSIONS.roleView },
-  { label: 'Invitations', href: '/admin/invitations', permission: ADMIN_PERMISSIONS.membershipInvite },
-  { label: 'Branches', href: '/admin/branches', permission: ADMIN_PERMISSIONS.branchView },
-  { label: 'Organization', href: '/admin/organization', permission: ADMIN_PERMISSIONS.organizationView },
+  { label: 'Members', href: '/administration/members', permission: ADMIN_PERMISSIONS.membershipView },
+  { label: 'Roles', href: '/administration/roles', permission: ADMIN_PERMISSIONS.roleView },
+  { label: 'Invitations', href: '/administration/invitations', permission: ADMIN_PERMISSIONS.membershipInvite },
+  { label: 'Branches', href: '/administration/branches', permission: ADMIN_PERMISSIONS.branchView },
+  { label: 'Organization', href: '/administration/organization', permission: ADMIN_PERMISSIONS.organizationView },
 ];
 
 function AdminTabs() {
