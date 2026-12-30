@@ -151,12 +151,17 @@ it('shows only the icon rail once collapsed', async () => {
     expect(await screen.findByRole('button', { name: 'Expand sidebar' })).toBeInTheDocument();
   });
 
-  it('keeps a disabled settings entry marked as coming soon', async () => {
+  it('links to the POS terminal', async () => {
     renderSidebar();
 
-    const label = await screen.findByText('Settings');
-    const container = label.closest('[aria-disabled]');
-    expect(container).not.toBeNull();
-    expect(within(container as HTMLElement).getByText('Soon')).toBeInTheDocument();
+    const link = await screen.findByRole('link', { name: 'POS' });
+    expect(link).toHaveAttribute('href', '/pos');
+  });
+
+  it('links to the administration area', async () => {
+    renderSidebar();
+
+    const link = await screen.findByRole('link', { name: /administration/i });
+    expect(link).toHaveAttribute('href', '/admin');
   });
 });

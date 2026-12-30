@@ -3,13 +3,16 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Application\Authorization\AuthorizationService;
+use App\Application\Inventory\LowStockService;
 use App\Application\Inventory\StockMovementService;
 use App\Enums\PermissionKey;
 use App\Enums\StockMovementType;
 use App\Http\Requests\Inventory\CountStockRequest;
+use App\Http\Requests\Inventory\ListLowStockRequest;
 use App\Http\Requests\Inventory\ListStockMovementsRequest;
 use App\Http\Requests\Inventory\RecordStockMovementRequest;
 use App\Http\Requests\Inventory\TransferStockRequest;
+use App\Http\Resources\LowStockProductResource;
 use App\Http\Resources\StockBalanceResource;
 use App\Http\Resources\StockMovementResource;
 use App\Models\Organization;
@@ -112,6 +115,19 @@ class StockController
 
         return StockBalanceResource::collection(
             $query->orderBy('product_id')->orderBy('location_id')->paginate(100)
+        );
+    }
+
+    /**
+     * The watched products whose organization-wide quantity on hand is below
+     * their reorder point. Reading stock is enough; no policy is changed here.
+     */
+    public function indexLowStock(ListLowStockRequest $request, Organization $organization, LowStockService $service)
+    {
+        $this->permission($request, $organization, PermissionKey::StockView->value);
+
+        return LowStockProductResource::collection(
+            $service->list($organization, $request->validated())
         );
     }
 

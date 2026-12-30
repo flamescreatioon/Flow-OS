@@ -201,6 +201,7 @@ export interface GoodsReceipt {
   supplier_id: string | null;
   supplier_name: string | null;
   location_id: string;
+  location?: InventoryLocation;
   receipt_number: number;
   document_number: string;
   status: GoodsReceiptStatus;
@@ -303,17 +304,42 @@ export interface DashboardSummary {
   invoiced_total: string;
   issued_invoices: number;
   purchases_total: string;
+  expenses_total: string;
+  expenses: number;
+  sales_total: string;
+  sales: number;
+  returns_total: string;
+  returns: number;
   customers: number;
   suppliers: number;
   products: number;
   stock_units: string;
   products_in_stock: number;
+  low_stock: number;
   invoices_by_status: {
     draft: number;
     issued: number;
     voided: number;
   };
   revenue_by_month: RevenueMonthPoint[];
+  sales_by_month: RevenueMonthPoint[];
+}
+
+/**
+ * A watched product whose organization-wide quantity is below its reorder
+ * point. `shortfall` is what is needed to reach the reorder point.
+ */
+export interface LowStockProduct {
+  id: string;
+  name: string;
+  sku: string | null;
+  barcode: string | null;
+  unit_of_measure?: UnitOfMeasure | null;
+  category?: Category | null;
+  quantity: string;
+  reorder_point: string;
+  shortfall: string;
+  last_unit_cost: string | null;
 }
 
 // ============================================
@@ -515,4 +541,132 @@ export interface PlatformOverview {
     status: string;
     created_at: string;
   }>;
+}
+
+// Finance / Expenses (see packages/contracts/openapi/v1.yaml, Finance tags).
+
+export type ExpenseStatus = 'recorded' | 'voided';
+
+export type PaymentMethod = 'cash' | 'bank_transfer' | 'card' | 'other';
+
+export interface ExpenseCategory {
+  id: string;
+  organization_id: string;
+  name: string;
+  description: string | null;
+  archived_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Expense {
+  id: string;
+  organization_id: string;
+  branch_id: string | null;
+  expense_category_id: string;
+  expense_category?: ExpenseCategory;
+  expense_number: number;
+  document_number: string;
+  status: ExpenseStatus;
+  voided_at: string | null;
+  description: string;
+  amount: string;
+  spent_on: string;
+  payee: string | null;
+  payment_method: PaymentMethod;
+  note: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// Sales / POS (see packages/contracts/openapi/v1.yaml, Sales tags).
+
+export type SaleStatus = 'finalized' | 'voided';
+
+export interface SaleLine {
+  id: string;
+  sale_id: string;
+  product_id: string;
+  description: string;
+  quantity: string;
+  unit_price: string;
+  discount: string;
+  tax_amount: string;
+  line_total: string;
+}
+
+export interface Sale {
+  id: string;
+  organization_id: string;
+  customer_id: string | null;
+  customer_name: string | null;
+  location_id: string;
+  location?: InventoryLocation | null;
+  sale_number: number;
+  document_number: string;
+  status: SaleStatus;
+  voided_at: string | null;
+  payment_method: PaymentMethod;
+  currency: string;
+  tax_rate_percent: string | null;
+  tax_mode: TaxMode | null;
+  subtotal: string;
+  discount_total: string;
+  tax_total: string;
+  grand_total: string;
+  amount_paid: string;
+  change_due: string;
+  sold_on: string;
+  sold_at: string;
+  note: string | null;
+  lines?: SaleLine[];
+  returns?: SaleReturn[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SaleReturnLine {
+  id: string;
+  sale_return_id: string;
+  sale_line_id: string;
+  product_id: string;
+  description: string;
+  quantity: string;
+  unit_price: string;
+  discount: string;
+  tax_amount: string;
+  line_total: string;
+}
+
+export interface SaleReturn {
+  id: string;
+  organization_id: string;
+  sale_id: string;
+  return_number: number;
+  document_number: string;
+  status: 'recorded';
+  refund_method: PaymentMethod;
+  currency: string;
+  subtotal: string;
+  discount_total: string;
+  tax_total: string;
+  refund_total: string;
+  reason: string | null;
+  returned_on: string;
+  returned_at: string;
+  lines?: SaleReturnLine[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PosCatalogProduct {
+  id: string;
+  name: string;
+  sku: string | null;
+  barcode: string | null;
+  type: ProductType;
+  price: string;
+  category?: Category | null;
+  unit_of_measure?: UnitOfMeasure | null;
+  available_quantity: string | null;
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useSession } from '@/features/auth/session-context';
 import { config } from '@/config';
 
@@ -13,12 +13,14 @@ import { config } from '@/config';
 export function SessionGuard({ children }: { children: React.ReactNode }) {
   const { status } = useSession();
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.replace(config.auth.loginPath);
+      const next = pathname ? `?next=${encodeURIComponent(pathname)}` : '';
+      router.replace(`${config.auth.loginPath}${next}`);
     }
-  }, [status, router]);
+  }, [status, router, pathname]);
 
   if (status === 'loading') {
     return (

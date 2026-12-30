@@ -53,6 +53,19 @@ enum PermissionKey: string
     // Read capability over the organization's own change feed (ADR 0044). It
     // grants nothing the corresponding *.view permissions do not already grant.
     case SyncPull = 'sync.pull';
+    case ExpenseCategoryView = 'expense_category.view';
+    case ExpenseCategoryCreate = 'expense_category.create';
+    case ExpenseCategoryUpdate = 'expense_category.update';
+    case ExpenseCategoryArchive = 'expense_category.archive';
+    case ExpenseView = 'expense.view';
+    case ExpenseCreate = 'expense.create';
+    case ExpenseUpdate = 'expense.update';
+    case ExpenseVoid = 'expense.void';
+    case SaleView = 'sale.view';
+    case SaleCreate = 'sale.create';
+    case SaleVoid = 'sale.void';
+    case SaleReturnView = 'sale_return.view';
+    case SaleReturnCreate = 'sale_return.create';
 
     public static function keys(): array
     {

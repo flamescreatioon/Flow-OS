@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { toPaginated } from '@/utils/pagination';
 import type {
   ApiResponse,
   Category,
@@ -20,9 +21,14 @@ export interface ListProductsParams {
 
 export interface CreateProductInput {
   name: string;
+  description?: string | null;
   sku?: string | null;
+  /** Unique inside the organization; scanned at the POS terminal. */
+  barcode?: string | null;
   type: ProductType;
   price: string;
+  /** A quantity string. Null unwatches the product for low-stock reporting. */
+  reorder_point?: string | null;
   tax_code?: string | null;
   unit_of_measure_id: string;
   category_id?: string | null;
@@ -48,7 +54,8 @@ export async function listProducts(
   organizationId: string,
   params: ListProductsParams = {},
 ): Promise<PaginatedResponse<Product>> {
-  return api.get<PaginatedResponse<Product>>(
+  return toPaginated(
+    await api.get<PaginatedResponse<Product>>(
     `${organizationPath(organizationId)}/products${query({
       type: params.type,
       category_id: params.categoryId,
@@ -57,7 +64,7 @@ export async function listProducts(
       page: params.page,
       per_page: params.perPage,
     })}`,
-  );
+  ));
 }
 
 export async function createProduct(
@@ -106,17 +113,19 @@ export async function restoreProduct(
 export async function listCategories(
   organizationId: string,
 ): Promise<PaginatedResponse<Category>> {
-  return api.get<PaginatedResponse<Category>>(
+  return toPaginated(
+    await api.get<PaginatedResponse<Category>>(
     `${organizationPath(organizationId)}/categories?per_page=100`,
-  );
+  ));
 }
 
 export async function listUnitOfMeasures(
   organizationId: string,
 ): Promise<PaginatedResponse<UnitOfMeasure>> {
-  return api.get<PaginatedResponse<UnitOfMeasure>>(
+  return toPaginated(
+    await api.get<PaginatedResponse<UnitOfMeasure>>(
     `${organizationPath(organizationId)}/unit-of-measures?per_page=100`,
-  );
+  ));
 }
 
 export async function createCategory(

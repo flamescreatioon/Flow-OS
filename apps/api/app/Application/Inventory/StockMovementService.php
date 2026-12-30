@@ -5,6 +5,7 @@ namespace App\Application\Inventory;
 use App\Application\Audit\AuditLogger;
 use App\Domain\Catalogue\ValueObjects\UnitPrice;
 use App\Domain\Inventory\Services\StockRules;
+use App\Domain\Inventory\Services\WeightedAverageCost;
 use App\Domain\Shared\ValueObjects\Quantity;
 use App\Enums\StockMovementType;
 use App\Models\InventoryLocation;
@@ -12,8 +13,10 @@ use App\Models\Organization;
 use App\Models\Product;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
+use App\Models\StockValuation;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use LogicException;
 
 /**
@@ -21,7 +24,8 @@ use LogicException;
  *
  * The movement records are the authority. The balance is a read model that is
  * updated in the same transaction as the movement, and there is no path in
- * this service that writes a balance without a movement.
+ * this service that writes a balance without a movement. The weighted-average
+ * valuation is a second read model maintained the same way.
  */
 final class StockMovementService
 {
@@ -38,7 +42,14 @@ final class StockMovementService
                 throw new LogicException('A count is recorded through the stock count operation.');
             }
 
-            $product = $this->resolveProduct($organization, $data['product_id']);
+            // A correction and a genuine return both restore the truth about
+            // stock that already moved, so an archived product may still be
+            // the subject of either. New activity stays forbidden.
+            $product = $this->resolveProduct(
+                $organization,
+                $data['product_id'],
+                ! empty($data['corrects_movement_id']) || ! empty($data['allow_archived_product'])
+            );
             $location = $this->resolveLocation($organization, $data['location_id']);
 
             $quantity = StockRules::resolveQuantity($type, Quantity::parse($data['quantity']));
@@ -53,6 +64,7 @@ final class StockMovementService
             $movement = $this->createMovement($organization, $product, $location, $type, $quantity, $data, $corrects);
 
             $this->applyToBalance($movement);
+            $this->applyToValuation($movement);
 
             app(AuditLogger::class)->record(
                 $organization,
@@ -213,7 +225,7 @@ final class StockMovementService
             'corrects_movement_id' => $corrects?->id,
             'type' => $type,
             'quantity' => $quantity->scaledValue(),
-            'unit_cost' => isset($data['unit_cost']) ? UnitPrice::parse($data['unit_cost'])->scaledValue() : null,
+            'unit_cost' => isset($data['unit_cost']) ? $this->resolveUnitCost($data['unit_cost'])->scaledValue() : null,
             'reference' => $data['reference'] ?? null,
             'note' => $data['note'] ?? null,
             'occurred_at' => $data['occurred_at'] ?? now(),
@@ -245,6 +257,61 @@ final class StockMovementService
         $balance->save();
     }
 
+    /**
+     * Maintain the weighted-average valuation read model for the movement's
+     * product, in the same transaction as the movement.
+     *
+     * Only a fresh, costed, inbound movement moves the average. Outbound
+     * movements, transfers, counts and corrections consume stock at the
+     * standing average and leave it where it is; a movement without a stated
+     * cost has nothing to average. When nothing usable stands behind the
+     * average (no valuation yet, or a non-positive holding under the
+     * negative-stock policy), the incoming cost becomes the average.
+     */
+    private function applyToValuation(StockMovement $movement): void
+    {
+        if ($movement->corrects_movement_id !== null) {
+            return;
+        }
+
+        if ($movement->unit_cost === null || $movement->type->direction() <= 0) {
+            return;
+        }
+
+        $balance = StockBalance::query()
+            ->where('product_id', $movement->product_id)
+            ->where('location_id', $movement->location_id)
+            ->lockForUpdate()
+            ->first();
+
+        // The balance already includes this movement, so the quantity held
+        // before it is the difference.
+        $onHandBefore = ($balance?->quantity ?? 0) - $movement->quantity;
+
+        $valuation = StockValuation::query()
+            ->where('organization_id', $movement->organization_id)
+            ->where('product_id', $movement->product_id)
+            ->lockForUpdate()
+            ->first();
+
+        $average = WeightedAverageCost::nextAverage(
+            $valuation?->avg_unit_cost,
+            $onHandBefore,
+            $movement->quantity,
+            $movement->unit_cost
+        );
+
+        if (! $valuation) {
+            $valuation = new StockValuation([
+                'organization_id' => $movement->organization_id,
+                'product_id' => $movement->product_id,
+            ]);
+        }
+
+        $valuation->avg_unit_cost = $average;
+        $valuation->save();
+    }
+
     private function currentQuantity(string $productId, string $locationId): Quantity
     {
         $balance = StockBalance::query()
@@ -256,7 +323,23 @@ final class StockMovementService
         return $balance ? Quantity::of($balance->quantity) : Quantity::of(0);
     }
 
-    private function resolveProduct(Organization $organization, string $id): Product
+    /**
+     * A movement's unit cost is a snapshot for future valuation: never
+     * negative. Goods receipts state the same rule; manual movements must
+     * not poison the cost history either.
+     */
+    private function resolveUnitCost(string $amount): UnitPrice
+    {
+        $unitCost = UnitPrice::parse($amount);
+
+        if ($unitCost->isNegative()) {
+            throw new InvalidArgumentException('The unit cost must not be negative.');
+        }
+
+        return $unitCost;
+    }
+
+    private function resolveProduct(Organization $organization, string $id, bool $isCorrection = false): Product
     {
         $product = Product::query()->where('organization_id', $organization->id)->find($id);
 
@@ -268,7 +351,11 @@ final class StockMovementService
             throw new LogicException('Only a stocked product can have stock movements.');
         }
 
-        if ($product->isArchived()) {
+        // A correction restores the truth about stock that already moved, so
+        // an archived product may still be corrected (a voided sale must give
+        // its stock back even if the product was archived afterwards). New
+        // activity on an archived product stays forbidden.
+        if ($product->isArchived() && ! $isCorrection) {
             throw new LogicException('An archived product cannot have stock movements.');
         }
 

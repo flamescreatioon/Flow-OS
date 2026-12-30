@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { login, verifyMfa } from '@/features/auth/service';
+import { sanitizeNextPath } from '@/features/next-path';
 import {
   fieldError,
   toFormErrors,
@@ -20,10 +21,14 @@ const emptyErrors: FormErrors = { form: null, fields: {} };
 
 export function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [step, setStep] = useState<'credentials' | 'mfa'>('credentials');
   const [challenge, setChallenge] = useState<MfaChallenge | null>(null);
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<FormErrors>(emptyErrors);
+
+  const destination = () =>
+    sanitizeNextPath(searchParams.get('next')) ?? config.auth.dashboardPath;
 
   async function onCredentialsSubmit(
     event: React.FormEvent<HTMLFormElement>,
@@ -42,7 +47,7 @@ export function LoginForm() {
         setStep('mfa');
         return;
       }
-      router.replace(config.auth.dashboardPath);
+      router.replace(destination());
     } catch (error) {
       setErrors(toFormErrors(error));
     } finally {
@@ -62,7 +67,7 @@ export function LoginForm() {
     setErrors(emptyErrors);
     try {
       await verifyMfa(challenge.challenge, code);
-      router.replace(config.auth.dashboardPath);
+      router.replace(destination());
     } catch (error) {
       setErrors(toFormErrors(error));
     } finally {

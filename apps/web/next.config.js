@@ -7,6 +7,7 @@ const nextConfig = {
   },
   experimental: {
     optimizePackageImports: [],
+    agentUpgrade: "security",
   },
 };
 

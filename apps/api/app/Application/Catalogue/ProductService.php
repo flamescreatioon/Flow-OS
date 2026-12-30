@@ -3,6 +3,7 @@
 namespace App\Application\Catalogue;
 
 use App\Domain\Catalogue\ValueObjects\UnitPrice;
+use App\Domain\Shared\ValueObjects\Quantity;
 use App\Enums\ProductType;
 use App\Models\Category;
 use App\Models\Organization;
@@ -19,15 +20,21 @@ final class ProductService
             ? $this->resolveCategory($organization, $data['category_id'])
             : null;
 
+        $barcode = $this->normalizeBarcode($data['barcode'] ?? null);
+        $this->assertBarcodeAvailable($organization, $barcode);
+
         $product = new Product([
             'organization_id' => $organization->id,
             'unit_of_measure_id' => $unitOfMeasure->id,
             'category_id' => $category?->id,
             'name' => $data['name'],
+            'description' => $data['description'] ?? null,
             'sku' => $data['sku'] ?? null,
+            'barcode' => $barcode,
             'type' => ProductType::from($data['type']),
             'tax_code' => $data['tax_code'] ?? null,
             'price' => UnitPrice::parse($data['price'])->scaledValue(),
+            'reorder_point' => $this->resolveReorderPoint($data['reorder_point'] ?? null),
         ]);
 
         $product->save();
@@ -55,8 +62,18 @@ final class ProductService
             $product->name = $data['name'];
         }
 
+        if (array_key_exists('description', $data)) {
+            $product->description = $data['description'];
+        }
+
         if (array_key_exists('sku', $data)) {
             $product->sku = $data['sku'];
+        }
+
+        if (array_key_exists('barcode', $data)) {
+            $barcode = $this->normalizeBarcode($data['barcode']);
+            $this->assertBarcodeAvailable($organization, $barcode, $product);
+            $product->barcode = $barcode;
         }
 
         if (array_key_exists('type', $data)) {
@@ -75,6 +92,10 @@ final class ProductService
 
         if (array_key_exists('price', $data)) {
             $product->price = UnitPrice::parse($data['price'])->scaledValue();
+        }
+
+        if (array_key_exists('reorder_point', $data)) {
+            $product->reorder_point = $this->resolveReorderPoint($data['reorder_point']);
         }
 
         $product->save();
@@ -132,5 +153,65 @@ final class ProductService
         }
 
         return $category;
+    }
+
+    /**
+     * A blank barcode means the product has none, not that it has an empty
+     * code. Whitespace is stripped so a scanned code and a typed code are the
+     * same value.
+     */
+    private function normalizeBarcode(?string $barcode): ?string
+    {
+        if ($barcode === null) {
+            return null;
+        }
+
+        $barcode = trim($barcode);
+
+        return $barcode === '' ? null : $barcode;
+    }
+
+    /**
+     * A barcode identifies one product inside an organization. The database
+     * enforces the same rule; this check turns the race-free violation into a
+     * readable domain error instead of a constraint failure.
+     */
+    private function assertBarcodeAvailable(
+        Organization $organization,
+        ?string $barcode,
+        ?Product $ignore = null
+    ): void {
+        if ($barcode === null) {
+            return;
+        }
+
+        $existing = Product::query()
+            ->where('organization_id', $organization->id)
+            ->where('barcode', $barcode)
+            ->when($ignore !== null, fn ($query) => $query->whereKeyNot($ignore->id))
+            ->exists();
+
+        if ($existing) {
+            throw new LogicException('Another product in this organization already uses that barcode.');
+        }
+    }
+
+    /**
+     * The reorder point is a quantity, not money, and it must not be negative.
+     * It is stored in thousandths like every other quantity.
+     */
+    private function resolveReorderPoint(mixed $value): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        $quantity = Quantity::parse((string) $value);
+
+        if ($quantity->isNegative()) {
+            throw new LogicException('The reorder point must not be negative.');
+        }
+
+        return $quantity->scaledValue();
     }
 }

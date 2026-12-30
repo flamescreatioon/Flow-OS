@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   archiveInventoryLocation,
   listInventoryLocations,
+  listLowStock,
   listStockBalances,
 } from '@/features/inventory/service';
 import { LocationForm } from '@/features/inventory/location-form';
@@ -15,9 +16,23 @@ import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { formatDecimalString } from '@/utils/decimal';
-import type { Branch, InventoryLocation, PaginatedResponse, StockBalance } from '@/types';
+import type {
+  Branch,
+  InventoryLocation,
+  LowStockProduct,
+  PaginatedResponse,
+  StockBalance,
+} from '@/types';
 
 const EMPTY_BALANCES: PaginatedResponse<StockBalance> = {
+  data: [],
+  current_page: 1,
+  last_page: 1,
+  per_page: 100,
+  total: 0,
+};
+
+const EMPTY_LOW_STOCK: PaginatedResponse<LowStockProduct> = {
   data: [],
   current_page: 1,
   last_page: 1,
@@ -38,12 +53,14 @@ export default function InventoryPage() {
   const organizationId = activeOrganization?.id;
 
   const [balances, setBalances] = useState<PaginatedResponse<StockBalance>>(EMPTY_BALANCES);
+  const [lowStock, setLowStock] = useState<PaginatedResponse<LowStockProduct>>(EMPTY_LOW_STOCK);
   const [locations, setLocations] = useState<PaginatedResponse<InventoryLocation>>(EMPTY_LOCATIONS);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [locationFilter, setLocationFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [rowError, setRowError] = useState<string | null>(null);
+  const [lowStockError, setLowStockError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!organizationId) return;
@@ -87,6 +104,24 @@ export default function InventoryPage() {
     };
   }, [organizationId, locationFilter]);
 
+  // Low stock is organization-wide, so it does not follow the location
+  // filter: a product is short for the business, not for one shelf.
+  useEffect(() => {
+    if (!organizationId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const result = await listLowStock(organizationId, { perPage: 100 });
+        if (!cancelled) setLowStock(result);
+      } catch {
+        if (!cancelled) setLowStockError('Unable to load low stock. Please try again.');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [organizationId]);
+
   async function archiveLocation(location: InventoryLocation): Promise<void> {
     if (!organizationId) return;
     setRowError(null);
@@ -118,6 +153,64 @@ export default function InventoryPage() {
           from recorded movements.
         </p>
       </header>
+
+      <section aria-label="Low stock" className="space-y-4">
+        <div className="flex flex-wrap items-baseline gap-3">
+          <h2 className="text-lg font-semibold text-on-surface">Low stock</h2>
+          {lowStock.total > 0 && <Badge tone="warning">{lowStock.total} to reorder</Badge>}
+        </div>
+        {lowStockError && (
+          <p role="alert" className="text-sm text-red-600">
+            {lowStockError}
+          </p>
+        )}
+        {lowStock.data.length === 0 ? (
+          <p className="text-sm text-on-surface-variant">
+            Nothing is below its reorder point. Set a reorder point on a product
+            to watch it here.
+          </p>
+        ) : (
+          <div className="overflow-x-auto rounded-2xl bg-surface">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-gray-200 text-on-surface-variant">
+                  <th scope="col" className="px-4 py-3 font-medium">Product</th>
+                  <th scope="col" className="px-4 py-3 font-medium text-right">On hand</th>
+                  <th scope="col" className="px-4 py-3 font-medium text-right">Reorder point</th>
+                  <th scope="col" className="px-4 py-3 font-medium text-right">Short by</th>
+                  <th scope="col" className="px-4 py-3 font-medium text-right">Last cost</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lowStock.data.map((item) => (
+                  <tr key={item.id} className="border-b border-gray-100 last:border-0">
+                    <td className="px-4 py-3 font-medium text-on-surface">
+                      {item.name}
+                      <span className="ml-2 text-xs font-normal text-on-surface-variant">
+                        {item.sku ?? item.barcode ?? ''}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-on-surface">
+                      {formatDecimalString(item.quantity)}
+                      {item.unit_of_measure ? ` ${item.unit_of_measure.code}` : ''}
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-on-surface-variant">
+                      {formatDecimalString(item.reorder_point)}
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-amber-700">
+                      {formatDecimalString(item.shortfall)}
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-on-surface-variant">
+                      {/* A movement has not recorded a cost yet. */}
+                      {item.last_unit_cost ? formatDecimalString(item.last_unit_cost) : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       <section aria-label="Stock balances" className="space-y-4">
         <div className="flex flex-wrap items-end gap-3">

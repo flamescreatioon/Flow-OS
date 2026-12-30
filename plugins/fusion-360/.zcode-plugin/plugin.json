@@ -1,0 +1,31 @@
+{
+  "name": "fusion-360",
+  "version": "0.1.0",
+  "description": "Drive Autodesk Fusion 360 from ZCode: inspect the active design, sketch and extrude, set parameters, capture viewport screenshots, and export STEP/STL through a local Fusion add-in bridge.",
+  "author": {
+    "name": "FlowOS"
+  },
+  "license": "MIT",
+  "keywords": [
+    "fusion-360",
+    "cad",
+    "3d-modeling",
+    "autodesk",
+    "step",
+    "stl"
+  ],
+  "skills": "./skills",
+  "mcpServers": {
+    "fusion-360": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${ZCODE_PLUGIN_ROOT}/mcp/server.mjs"
+      ],
+      "cwd": "${ZCODE_PROJECT_DIR}",
+      "env": {
+        "ZCODE_WORKSPACE_ROOT": "${ZCODE_PROJECT_DIR}"
+      }
+    }
+  }
+}
