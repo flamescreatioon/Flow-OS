@@ -29,6 +29,8 @@ enum SyncResource: string
 
     case TaxSettings = 'tax_settings';
 
+    case Payment = 'payment';
+
     public static function values(): array
     {
         return array_column(self::cases(), 'value');

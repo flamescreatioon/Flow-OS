@@ -66,6 +66,13 @@ enum PermissionKey: string
     case SaleVoid = 'sale.void';
     case SaleReturnView = 'sale_return.view';
     case SaleReturnCreate = 'sale_return.create';
+    case PaymentView = 'payment.view';
+    case PaymentCreate = 'payment.create';
+    case PaymentVoid = 'payment.void';
+    case CashSessionView = 'cash_session.view';
+    case CashSessionOpen = 'cash_session.open';
+    case CashSessionClose = 'cash_session.close';
+    case LedgerView = 'ledger.view';
 
     public static function keys(): array
     {

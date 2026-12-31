@@ -4,6 +4,7 @@ import { useCallback, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+  Banknote,
   BarChart3,
   Boxes,
   Building2,
@@ -51,6 +52,7 @@ const workspaceLinks: NavLink[] = [
   { label: 'Purchasing', href: '/purchasing', icon: Truck },
   { label: 'Invoicing', href: '/invoicing', icon: ReceiptText },
   { label: 'Expenses', href: '/expenses', icon: Wallet },
+  { label: 'Payments', href: '/payments', icon: Banknote, activePrefix: '/payments' },
   { label: 'Organizations', href: '/organizations', icon: Building2 },
   {
     label: 'Administration',
