@@ -147,11 +147,11 @@ final class DashboardSummaryService
      */
     private function revenueByMonth(string $organizationId): array
     {
-        $since = now()->subMonths(self::MONTHS_OF_TREND - 1)->startOfMonth();
+        $since = now()->startOfMonth()->subMonths(self::MONTHS_OF_TREND - 1);
 
         $buckets = [];
         for ($offset = self::MONTHS_OF_TREND - 1; $offset >= 0; $offset--) {
-            $buckets[now()->subMonths($offset)->format('Y-m')] = 0;
+            $buckets[now()->startOfMonth()->subMonths($offset)->format('Y-m')] = 0;
         }
 
         Invoice::query()
@@ -187,11 +187,11 @@ final class DashboardSummaryService
      */
     private function salesByMonth(string $organizationId): array
     {
-        $since = now()->subMonths(self::MONTHS_OF_TREND - 1)->startOfMonth();
+        $since = now()->startOfMonth()->subMonths(self::MONTHS_OF_TREND - 1);
 
         $buckets = [];
         for ($offset = self::MONTHS_OF_TREND - 1; $offset >= 0; $offset--) {
-            $buckets[now()->subMonths($offset)->format('Y-m')] = 0;
+            $buckets[now()->startOfMonth()->subMonths($offset)->format('Y-m')] = 0;
         }
 
         Sale::query()

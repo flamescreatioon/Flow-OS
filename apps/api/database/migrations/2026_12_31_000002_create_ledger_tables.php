@@ -32,8 +32,10 @@ return new class extends Migration
             // What raised the posting: a payment, or the reversal of one.
             $table->string('source_type', 30);
             $table->uuid('source_id')->nullable();
-            $table->foreignUuid('reverses_journal_entry_id')->nullable()
-                ->constrained('journal_entries')->nullOnDelete();
+            // The entry this one reverses, if any. The constraint is added
+            // below: on PostgreSQL a self reference is only valid once the
+            // table's primary key exists.
+            $table->uuid('reverses_journal_entry_id')->nullable();
             $table->string('memo')->nullable();
             $table->timestampTz('posted_at');
             $table->foreignUuid('posted_by')->nullable()->constrained('users')->nullOnDelete();
@@ -43,6 +45,11 @@ return new class extends Migration
             $table->unique(['organization_id', 'entry_number']);
             $table->index('organization_id');
             $table->index(['organization_id', 'source_type', 'source_id']);
+            $table->index('reverses_journal_entry_id');
+        });
+
+        Schema::table('journal_entries', function (Blueprint $table) {
+            $table->foreign('reverses_journal_entry_id')->references('id')->on('journal_entries')->nullOnDelete();
         });
 
         Schema::create('journal_lines', function (Blueprint $table) {
