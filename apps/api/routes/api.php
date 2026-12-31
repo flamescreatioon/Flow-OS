@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\Auth\RegisterController;
 use App\Http\Controllers\Api\V1\Auth\SessionController;
 use App\Http\Controllers\Api\V1\Auth\TokenController;
 use App\Http\Controllers\Api\V1\BranchController;
+use App\Http\Controllers\Api\V1\CashSessionController;
 use App\Http\Controllers\Api\V1\CatalogueController;
 use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\DashboardSummaryController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\Api\V1\GoodsReceiptController;
 use App\Http\Controllers\Api\V1\InventoryLocationController;
 use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\InvoiceController;
+use App\Http\Controllers\Api\V1\LedgerController;
 use App\Http\Controllers\Api\V1\MembershipController;
 use App\Http\Controllers\Api\V1\OrganizationController;
 use App\Http\Controllers\Api\V1\PaymentController;
@@ -209,12 +211,34 @@ Route::prefix('v1')->group(function () {
         // never rewrites the settled document.
         Route::prefix('organizations/{organization}')->group(function () {
             Route::get('/payments', [PaymentController::class, 'index']);
+            Route::get('/payments/settleable', [PaymentController::class, 'settleable']);
             Route::get('/payments/{payment}', [PaymentController::class, 'show']);
 
             Route::middleware(['verified-writes'])->group(function () {
                 Route::post('/payments', [PaymentController::class, 'store'])->middleware('idempotency');
                 Route::post('/payments/{payment}/void', [PaymentController::class, 'void'])->middleware('idempotency');
             });
+        });
+
+        // Cash sessions (ADR 0046). A session opens with a float and closes
+        // once with counted cash; expected cash and variance are derived from
+        // the cash movements in the session window.
+        Route::prefix('organizations/{organization}')->group(function () {
+            Route::get('/cash-sessions', [CashSessionController::class, 'index']);
+            Route::get('/cash-sessions/{cashSession}', [CashSessionController::class, 'show']);
+
+            Route::middleware(['verified-writes'])->group(function () {
+                Route::post('/cash-sessions', [CashSessionController::class, 'store'])->middleware('idempotency');
+                Route::post('/cash-sessions/{cashSession}/close', [CashSessionController::class, 'close'])->middleware('idempotency');
+            });
+        });
+
+        // Ledger (ADR 0046). Journal entries are posted by the domains that
+        // raise them; this surface is read-only.
+        Route::prefix('organizations/{organization}')->group(function () {
+            Route::get('/ledger/accounts', [LedgerController::class, 'accounts']);
+            Route::get('/journal-entries', [LedgerController::class, 'entries']);
+            Route::get('/journal-entries/{journalEntry}', [LedgerController::class, 'show']);
         });
 
         // Invoicing. The organization in the path is the scope and the

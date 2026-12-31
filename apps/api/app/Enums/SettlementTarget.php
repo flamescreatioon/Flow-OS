@@ -17,6 +17,12 @@ enum SettlementTarget: string
 
     case Invoice = 'invoice';
 
+    /**
+     * A goods receipt records what the business owes a supplier for goods
+     * received. A payout (`out`) settles it (ADR 0046).
+     */
+    case GoodsReceipt = 'goods_receipt';
+
     public static function values(): array
     {
         return array_column(self::cases(), 'value');

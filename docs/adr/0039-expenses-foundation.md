@@ -17,7 +17,7 @@ This decision defines the first expenses slice: expense categories as organizati
 
 **Corrections are explicit.** A recorded expense is editable (category, description, amount, date, payee, method, note) — these are internal operational records, and editability keeps day-to-day use practical before any ledger exists. A void action is terminal: the record is retained as evidence, excluded from every aggregate, and can never be deleted — matching the financial-integrity direction ("correct/reverse", no casual deletion) and the invoices void pattern. If a future accounting integration posts an expense, the void path becomes the reversal trigger.
 
-**No ledger effects in v1.** Expenses do not touch accounts, balances, or journals; they supply posting inputs later. Stock is unaffected. Cash/bank accounts, till sessions, and reconciliation remain future Finance work.
+**No ledger effects in v1.** (Superseded by ADR 0047: expenses now post to the ledger and count toward till expected cash.) Expenses do not touch accounts, balances, or journals; they supply posting inputs later. Stock is unaffected. Cash/bank accounts, till sessions, and reconciliation remain future Finance work.
 
 **No attachments, no recurrence in v1.** Receipt images need storage decisions (local disk vs object storage); recurring expenses need scheduling semantics. Both are flagged deferrals.
 

@@ -2,6 +2,7 @@
 
 namespace App\Application\Finance;
 
+use App\Application\Accounting\LedgerService;
 use App\Application\Audit\AuditLogger;
 use App\Application\Documents\DocumentNumberService;
 use App\Domain\Catalogue\ValueObjects\UnitPrice;
@@ -18,8 +19,10 @@ use LogicException;
  * Operational expenses (ADR 0039).
  *
  * A recorded expense is editable; void is terminal and the record is kept as
- * evidence. Expenses never touch stock or the ledger — they are posting
- * inputs for a future accounting integration. There is no delete path.
+ * evidence. Expenses never touch stock. Every recorded expense posts to the
+ * ledger (ADR 0047): an edit that moves the amount or the payment method
+ * reverses the live entry and posts the new figures, and a void posts the
+ * reversing entry. There is no delete path.
  */
 final class ExpenseService
 {
@@ -65,6 +68,10 @@ final class ExpenseService
                     'amount' => $amount->toString(),
                 ]
             );
+
+            // The accounting entry is written in the same transaction: an
+            // expense that cannot be posted is not recorded at all.
+            app(LedgerService::class)->postExpense($organization, $expense, $actor);
 
             return $expense->load(['category', 'branch']);
         });
@@ -130,6 +137,14 @@ final class ExpenseService
 
             $expense->save();
 
+            // Only the ledger-relevant fields move the posted entry; a note or
+            // payee edit leaves the journal untouched.
+            if ($expense->wasChanged(['amount', 'payment_method'])) {
+                $ledger = app(LedgerService::class);
+                $ledger->reverseExpense($organization, $expense, $actor);
+                $ledger->postExpense($organization, $expense, $actor);
+            }
+
             app(AuditLogger::class)->record(
                 $organization,
                 $actor,
@@ -170,6 +185,10 @@ final class ExpenseService
                 'status' => ExpenseStatus::Voided->value,
                 'voided_at' => now(),
             ])->save();
+
+            // Void is the reversal trigger: the posted entry is mirrored, not
+            // edited, and the expense stops counting everywhere.
+            app(LedgerService::class)->reverseExpense($organization, $expense, $actor);
 
             app(AuditLogger::class)->record(
                 $organization,

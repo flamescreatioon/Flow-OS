@@ -10,7 +10,8 @@ info:
     Organization invitations/memberships, Organization-scoped RBAC, Devices, Audit events,
     Catalogue (products, categories, units of measure), Inventory (locations, stock movements,
     balances, counts, transfers), Purchasing (suppliers, goods receipts), Invoicing (customers,
-    invoices, tax settings), and the pull-sync change feed are implemented in this repository. This
+    invoices, tax settings), Finance (expenses, payments and settlement, cash sessions),
+    the read-only double-entry ledger, and the pull-sync change feed are implemented in this repository. This
     contract describes deployed endpoints only: organization deletion and platform user
     administration are not part of the API and are not described here.
 
@@ -2021,6 +2022,176 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/IdempotencyKey' }
       responses: { '200': { description: Expense voided, headers: { Idempotent-Replayed: { description: '`true` when the response was replayed from a stored idempotency record.', schema: { type: boolean } } }, content: { application/json: { schema: { $ref: '#/components/schemas/ExpenseResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/EmailNotVerified' }, '404': { $ref: '#/components/responses/NotFound' }, '409': { $ref: '#/components/responses/IdempotencyConflict' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /organizations/{organization}/payments:
+    parameters:
+      - $ref: '#/components/parameters/NestedOrganizationId'
+    get:
+      operationId: listPayments
+      summary: List payments
+      description: Requires the `payment.view` permission. Ordered by creation time, newest first, including voided payments.
+      tags: [Payments]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PerPage' }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/PaymentStatus' } }
+        - { name: direction, in: query, schema: { $ref: '#/components/schemas/PaymentDirection' } }
+      responses: { '200': { description: Paginated payments, content: { application/json: { schema: { $ref: '#/components/schemas/PaginatedPaymentsResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+    post:
+      operationId: createPayment
+      summary: Record a payment
+      description: |
+        Requires the `payment.create` permission. The server authors the payment amount from the allocations;
+        a client states what each document is settled by, never a total. A receipt (`in`) settles a finalized
+        sale or an issued invoice; a payout (`out`) settles a recorded sale return or a recorded goods receipt,
+        and a payout against a goods receipt requires that receipt's `supplier_id` (ADR 0046). The payment is
+        recorded on creation, in one transaction with its ledger entry.
+      tags: [Payments]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CreatePaymentRequest' } } }
+      responses: { '201': { description: Payment recorded, headers: { Idempotent-Replayed: { description: '`true` when the response was replayed from a stored idempotency record.', schema: { type: boolean } } }, content: { application/json: { schema: { $ref: '#/components/schemas/PaymentResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/EmailNotVerified' }, '404': { $ref: '#/components/responses/NotFound' }, '409': { $ref: '#/components/responses/IdempotencyConflict' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /organizations/{organization}/payments/settleable:
+    parameters:
+      - $ref: '#/components/parameters/NestedOrganizationId'
+    get:
+      operationId: listSettleableDocuments
+      summary: List documents with an outstanding balance
+      description: |
+        Requires the `payment.view` permission. Returns up to 100 documents per family in a settleable state
+        with `outstanding` above zero, where outstanding is the document total minus its live allocations. The
+        sum of the listed rows is not the overall outstanding total.
+      tags: [Payments]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: direction, in: query, description: "`in` lists sales and invoices, `out` lists sale returns and goods receipts; omitted lists all families.", schema: { $ref: '#/components/schemas/PaymentDirection' } }
+      responses: { '200': { description: Settleable documents, content: { application/json: { schema: { $ref: '#/components/schemas/SettleableDocumentsResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /organizations/{organization}/payments/{payment}:
+    parameters:
+      - $ref: '#/components/parameters/NestedOrganizationId'
+      - { name: payment, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getPayment
+      summary: Get a payment
+      description: Requires the `payment.view` permission.
+      tags: [Payments]
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Payment details, content: { application/json: { schema: { $ref: '#/components/schemas/PaymentResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '404': { $ref: '#/components/responses/NotFound' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /organizations/{organization}/payments/{payment}/void:
+    parameters:
+      - $ref: '#/components/parameters/NestedOrganizationId'
+      - { name: payment, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: voidPayment
+      summary: Void a payment
+      description: Requires the `payment.void` permission. Void is terminal; the payment and its allocations are retained as evidence, the settled balance is released, and the ledger gets a reversing entry rather than an edit.
+      tags: [Payments]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses: { '200': { description: Payment voided, headers: { Idempotent-Replayed: { description: '`true` when the response was replayed from a stored idempotency record.', schema: { type: boolean } } }, content: { application/json: { schema: { $ref: '#/components/schemas/PaymentResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/EmailNotVerified' }, '404': { $ref: '#/components/responses/NotFound' }, '409': { $ref: '#/components/responses/IdempotencyConflict' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /organizations/{organization}/cash-sessions:
+    parameters:
+      - $ref: '#/components/parameters/NestedOrganizationId'
+    get:
+      operationId: listCashSessions
+      summary: List cash sessions
+      description: Requires the `cash_session.view` permission. Ordered by opening time, newest first.
+      tags: [Cash]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PerPage' }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/CashSessionStatus' } }
+      responses: { '200': { description: Paginated cash sessions, content: { application/json: { schema: { $ref: '#/components/schemas/PaginatedCashSessionsResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+    post:
+      operationId: openCashSession
+      summary: Open a cash session
+      description: Requires the `cash_session.open` permission. A session opens with the counted float; expected cash and variance are derived until the session is closed.
+      tags: [Cash]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/OpenCashSessionRequest' } } }
+      responses: { '201': { description: Cash session opened, headers: { Idempotent-Replayed: { description: '`true` when the response was replayed from a stored idempotency record.', schema: { type: boolean } } }, content: { application/json: { schema: { $ref: '#/components/schemas/CashSessionResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/EmailNotVerified' }, '404': { $ref: '#/components/responses/NotFound' }, '409': { $ref: '#/components/responses/IdempotencyConflict' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /organizations/{organization}/cash-sessions/{cashSession}:
+    parameters:
+      - $ref: '#/components/parameters/NestedOrganizationId'
+      - { name: cashSession, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getCashSession
+      summary: Get a cash session
+      description: Requires the `cash_session.view` permission. Expected cash is derived from the cash movements in the session window until closed, when it is snapshotted with the variance.
+      tags: [Cash]
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Cash session details, content: { application/json: { schema: { $ref: '#/components/schemas/CashSessionResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '404': { $ref: '#/components/responses/NotFound' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /organizations/{organization}/cash-sessions/{cashSession}/close:
+    parameters:
+      - $ref: '#/components/parameters/NestedOrganizationId'
+      - { name: cashSession, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: closeCashSession
+      summary: Close a cash session
+      description: Requires the `cash_session.close` permission. Closing snapshots the derived expected cash and the variance (counted minus expected); there is no reopen or edit path.
+      tags: [Cash]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CloseCashSessionRequest' } } }
+      responses: { '200': { description: Cash session closed, headers: { Idempotent-Replayed: { description: '`true` when the response was replayed from a stored idempotency record.', schema: { type: boolean } } }, content: { application/json: { schema: { $ref: '#/components/schemas/CashSessionResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/EmailNotVerified' }, '404': { $ref: '#/components/responses/NotFound' }, '409': { $ref: '#/components/responses/IdempotencyConflict' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /organizations/{organization}/ledger/accounts:
+    parameters:
+      - $ref: '#/components/parameters/NestedOrganizationId'
+    get:
+      operationId: listLedgerAccountBalances
+      summary: List ledger account balances
+      description: Requires the `ledger.view` permission. Balances are derived from the journal lines; asset and expense accounts are debit-normal, liability, equity, and income accounts are credit-normal.
+      tags: [Ledger]
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Ledger accounts with derived balances, content: { application/json: { schema: { $ref: '#/components/schemas/LedgerAccountBalancesResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /organizations/{organization}/journal-entries:
+    parameters:
+      - $ref: '#/components/parameters/NestedOrganizationId'
+    get:
+      operationId: listJournalEntries
+      summary: List journal entries
+      description: Requires the `ledger.view` permission. Entries are posted by the domain that raises them; this surface is read-only. Ordered by posting time, newest first.
+      tags: [Ledger]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PerPage' }
+        - { name: source_type, in: query, description: "The domain that raised the entry, for example `payment` or `expense`.", schema: { type: string } }
+        - { name: source_id, in: query, description: The identifier of the source record., schema: { type: string, format: uuid } }
+      responses: { '200': { description: Paginated journal entries, content: { application/json: { schema: { $ref: '#/components/schemas/PaginatedJournalEntriesResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '422': { $ref: '#/components/responses/ValidationError' }, '429': { $ref: '#/components/responses/RateLimited' } }
+
+  /organizations/{organization}/journal-entries/{journalEntry}:
+    parameters:
+      - $ref: '#/components/parameters/NestedOrganizationId'
+      - { name: journalEntry, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getJournalEntry
+      summary: Get a journal entry
+      description: Requires the `ledger.view` permission.
+      tags: [Ledger]
+      security: [{ bearerAuth: [] }]
+      responses: { '200': { description: Journal entry with lines, content: { application/json: { schema: { $ref: '#/components/schemas/JournalEntryResponse' } } } }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Forbidden' }, '404': { $ref: '#/components/responses/NotFound' }, '429': { $ref: '#/components/responses/RateLimited' } }
 
 components:
   securitySchemes:
@@ -4596,6 +4767,358 @@ components:
       type: string
       description: A recorded expense is editable; void is terminal and the record is kept as evidence (ADR 0039).
       enum: [recorded, voided]
+
+    PaymentStatus:
+      type: string
+      description: A payment is recorded on creation; void is terminal and kept as a correcting reversal (ADR 0045).
+      enum: [recorded, voided]
+
+    PaymentDirection:
+      type: string
+      description: "`in` is money received from a customer, `out` is money paid to a supplier."
+      enum: [in, out]
+
+    SettlementTarget:
+      type: string
+      description: The document family a payment allocation settles (ADR 0045/0046).
+      enum: [sale, sale_return, invoice, goods_receipt]
+
+    PaymentAllocation:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        type:
+          $ref: '#/components/schemas/SettlementTarget'
+        document_id: { type: string, format: uuid }
+        amount:
+          type: string
+          description: Exact canonical decimal string at the unit price scale.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+
+    Payment:
+      type: object
+      description: Settlement of one or more documents, never a rewrite of the documents themselves (ADR 0045).
+      properties:
+        id: { type: string, format: uuid }
+        organization_id: { type: string, format: uuid }
+        direction:
+          $ref: '#/components/schemas/PaymentDirection'
+        payment_number:
+          type: string
+          description: Organization-scoped sequential payment number.
+        document_number:
+          type: string
+          description: The `PAY-` document number assigned by the server.
+        status:
+          $ref: '#/components/schemas/PaymentStatus'
+        voided_at: { type: string, format: date-time, nullable: true }
+        method:
+          $ref: '#/components/schemas/PaymentMethod'
+        currency: { type: string, example: NGN }
+        amount:
+          type: string
+          description: Exact decimal string, the sum of the allocations, authored by the server.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        customer_id: { type: string, format: uuid, nullable: true }
+        supplier_id: { type: string, format: uuid, nullable: true }
+        reference: { type: string, nullable: true }
+        paid_on:
+          type: string
+          format: date
+          nullable: true
+        paid_at: { type: string, format: date-time, nullable: true }
+        note: { type: string, nullable: true }
+        allocations:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentAllocation'
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    CreatePaymentRequest:
+      type: object
+      required: [allocations]
+      properties:
+        direction:
+          $ref: '#/components/schemas/PaymentDirection'
+        method:
+          $ref: '#/components/schemas/PaymentMethod'
+        allocations:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [type, id, amount]
+            properties:
+              type:
+                $ref: '#/components/schemas/SettlementTarget'
+              id:
+                $ref: '#/components/schemas/UUID'
+              amount:
+                type: string
+                description: A positive canonical decimal at most 4 fractional digits, never more than the outstanding balance.
+                pattern: '^-?\d+(\.\d{1,4})?$'
+        customer_id:
+          type: string
+          format: uuid
+          nullable: true
+        supplier_id:
+          type: string
+          format: uuid
+          nullable: true
+        reference:
+          type: string
+          maxLength: 100
+          nullable: true
+        paid_on:
+          type: string
+          format: date
+          nullable: true
+        note:
+          type: string
+          maxLength: 500
+          nullable: true
+
+    PaymentResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Payment'
+
+    PaginatedPaymentsResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
+        current_page: { type: integer }
+        last_page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+
+    SettleableDocument:
+      type: object
+      description: A document in a settleable state with an outstanding balance (ADR 0045/0046).
+      properties:
+        id: { type: string, format: uuid }
+        type:
+          $ref: '#/components/schemas/SettlementTarget'
+        document_number: { type: string }
+        counterparty_name: { type: string, nullable: true }
+        total:
+          type: string
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        settled:
+          type: string
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        outstanding:
+          type: string
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        currency: { type: string, example: NGN }
+        occurred_on:
+          type: string
+          format: date
+          nullable: true
+
+    SettleableDocumentsResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SettleableDocument'
+
+    CashSessionStatus:
+      type: string
+      description: A session opens with a float and closes once; there is no reopen or edit path (ADR 0046).
+      enum: [open, closed]
+
+    CashSession:
+      type: object
+      description: A cash drawer session; expected cash and variance are derived from cash movements (ADR 0046, ADR 0047).
+      properties:
+        id: { type: string, format: uuid }
+        organization_id: { type: string, format: uuid }
+        branch_id: { type: string, format: uuid, nullable: true }
+        session_number:
+          type: string
+          description: Organization-scoped sequential session number.
+        document_number:
+          type: string
+          description: The `CSH-` document number assigned by the server.
+        status:
+          $ref: '#/components/schemas/CashSessionStatus'
+        opening_float:
+          type: string
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        expected_cash:
+          type: string
+          description: Opening float plus cash receipts and cash sales minus cash refunds and cash expenses in the session window; snapshotted when closed.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        counted_cash:
+          type: string
+          nullable: true
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        variance:
+          type: string
+          nullable: true
+          description: Counted cash minus expected cash, present only once closed.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        opened_by: { type: string, format: uuid }
+        closed_by: { type: string, format: uuid, nullable: true }
+        opened_at: { type: string, format: date-time, nullable: true }
+        closed_at: { type: string, format: date-time, nullable: true }
+        note: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    OpenCashSessionRequest:
+      type: object
+      required: [opening_float]
+      properties:
+        branch_id:
+          type: string
+          format: uuid
+          nullable: true
+        opening_float:
+          type: string
+          description: A canonical decimal at most 4 fractional digits.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        note:
+          type: string
+          maxLength: 500
+          nullable: true
+
+    CloseCashSessionRequest:
+      type: object
+      required: [counted_cash]
+      properties:
+        counted_cash:
+          type: string
+          description: A canonical decimal at most 4 fractional digits.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        note:
+          type: string
+          maxLength: 500
+          nullable: true
+
+    CashSessionResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/CashSession'
+
+    PaginatedCashSessionsResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CashSession'
+        current_page: { type: integer }
+        last_page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+
+    LedgerAccountType:
+      type: string
+      description: The five account classes of the double-entry ledger (ADR 0046).
+      enum: [asset, liability, equity, income, expense]
+
+    LedgerAccountBalance:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        code:
+          type: string
+          example: '1000'
+        name: { type: string }
+        type:
+          $ref: '#/components/schemas/LedgerAccountType'
+        debit_total:
+          type: string
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        credit_total:
+          type: string
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        balance:
+          type: string
+          description: Debit minus credit for asset and expense accounts, credit minus debit otherwise.
+          pattern: '^-?\d+(\.\d{1,4})?$'
+
+    LedgerAccountBalancesResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerAccountBalance'
+
+    JournalLine:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        ledger_account_id: { type: string, format: uuid }
+        account:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            code: { type: string }
+            name: { type: string }
+            type:
+              $ref: '#/components/schemas/LedgerAccountType'
+        debit:
+          type: string
+          pattern: '^-?\d+(\.\d{1,4})?$'
+        credit:
+          type: string
+          pattern: '^-?\d+(\.\d{1,4})?$'
+
+    JournalEntry:
+      type: object
+      description: A balanced double-entry journal entry posted by a domain; never edited, reversed instead (ADR 0046).
+      properties:
+        id: { type: string, format: uuid }
+        organization_id: { type: string, format: uuid }
+        entry_number:
+          type: string
+          description: Organization-scoped sequential entry number.
+        document_number:
+          type: string
+          description: The `JE-` document number assigned by the server.
+        source_type:
+          type: string
+          description: The domain that raised the entry, for example `payment` or `expense`.
+        source_id: { type: string, format: uuid }
+        reverses_journal_entry_id: { type: string, format: uuid, nullable: true }
+        memo: { type: string, nullable: true }
+        posted_at: { type: string, format: date-time, nullable: true }
+        posted_by: { type: string, format: uuid, nullable: true }
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/JournalLine'
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    JournalEntryResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/JournalEntry'
+
+    PaginatedJournalEntriesResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/JournalEntry'
+        current_page: { type: integer }
+        last_page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
 
     PaymentMethod:
       type: string

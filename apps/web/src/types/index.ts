@@ -474,6 +474,55 @@ export interface Expense {
   updated_at: string;
 }
 
+// Payments (ADR 0045/0046, see packages/contracts/openapi/v1.yaml, Payments tags).
+
+export type PaymentDirection = 'in' | 'out';
+
+export type PaymentStatus = 'recorded' | 'voided';
+
+export type SettlementTarget = 'sale' | 'sale_return' | 'invoice' | 'goods_receipt';
+
+export interface PaymentAllocation {
+  id: string;
+  type: SettlementTarget;
+  document_id: string;
+  amount: string;
+}
+
+export interface Payment {
+  id: string;
+  organization_id: string;
+  direction: PaymentDirection;
+  payment_number: number;
+  document_number: string;
+  status: PaymentStatus;
+  voided_at: string | null;
+  method: PaymentMethod;
+  currency: string;
+  amount: string;
+  customer_id: string | null;
+  supplier_id: string | null;
+  reference: string | null;
+  paid_on: string;
+  paid_at: string;
+  note: string | null;
+  allocations?: PaymentAllocation[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SettleableDocument {
+  id: string;
+  type: SettlementTarget;
+  document_number: string;
+  counterparty_name: string | null;
+  total: string;
+  settled: string;
+  outstanding: string;
+  currency: string;
+  occurred_on: string | null;
+}
+
 // Sales / POS (see packages/contracts/openapi/v1.yaml, Sales tags).
 
 export type SaleStatus = 'finalized' | 'voided';

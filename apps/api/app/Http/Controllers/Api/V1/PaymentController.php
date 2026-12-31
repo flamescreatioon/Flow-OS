@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Application\Authorization\AuthorizationService;
 use App\Application\Payments\PaymentService;
+use App\Enums\PaymentDirection;
 use App\Enums\PermissionKey;
 use App\Http\Requests\Payments\StorePaymentRequest;
 use App\Http\Resources\PaymentResource;
 use App\Models\Organization;
 use App\Models\Payment;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 use LogicException;
 
@@ -32,6 +34,21 @@ class PaymentController
         return PaymentResource::collection(
             $query->orderByDesc('created_at')->orderByDesc('id')->paginate((int) $request->integer('per_page', 25))
         );
+    }
+
+    public function settleable(Request $request, Organization $organization, PaymentService $service)
+    {
+        $this->permission($request, $organization, PermissionKey::PaymentView->value);
+
+        $validated = $request->validate([
+            'direction' => ['sometimes', Rule::enum(PaymentDirection::class)],
+        ]);
+
+        $direction = isset($validated['direction'])
+            ? PaymentDirection::from($validated['direction'])
+            : null;
+
+        return response()->json(['data' => $service->settleable($organization, $direction)]);
     }
 
     public function store(StorePaymentRequest $request, Organization $organization, PaymentService $service)

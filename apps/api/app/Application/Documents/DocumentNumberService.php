@@ -30,6 +30,10 @@ final class DocumentNumberService
 
     public const PAYMENT = 'payment';
 
+    public const CASH_SESSION = 'cash_session';
+
+    public const JOURNAL = 'journal';
+
     /**
      * The wire format prefix for each document type.
      */
@@ -40,6 +44,8 @@ final class DocumentNumberService
         self::SALE => 'SALE',
         self::SALE_RETURN => 'SRT',
         self::PAYMENT => 'PAY',
+        self::CASH_SESSION => 'CSH',
+        self::JOURNAL => 'JE',
     ];
 
     public function allocateNext(Organization $organization, string $documentType): int

@@ -151,6 +151,16 @@ class Organization extends Tenant
         return $this->hasMany(Payment::class);
     }
 
+    public function cashSessions(): HasMany
+    {
+        return $this->hasMany(CashSession::class);
+    }
+
+    public function journalEntries(): HasMany
+    {
+        return $this->hasMany(JournalEntry::class);
+    }
+
     public function getTenantDatabaseName(): string
     {
         return 'flowos_'.$this->id;

@@ -71,4 +71,9 @@ class PaymentAllocation extends Model
     {
         return $this->belongsTo(Invoice::class, 'allocatable_id');
     }
+
+    public function goodsReceipt(): BelongsTo
+    {
+        return $this->belongsTo(GoodsReceipt::class, 'allocatable_id');
+    }
 }
